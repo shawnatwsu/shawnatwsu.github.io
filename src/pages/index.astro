@@ -1,8 +1,34 @@
 ---
-import Shell from '../layouts/Shell.astro';
-import Globe from '../components/Globe.astro';
-import {projects} from '../projects.js';
+import '../home/hub.css';
+import { projects, groups } from '../home/hub.js';
+const title = 'Shawn Preston · Climate, weather and GIS', description = 'Climate, weather and GIS projects by Shawn Preston, on a live globe. A hobby site.';
+const pages = [['Research', '/research.html'], ['Maps', '/portfolio.html'], ['About', '/about.html']];
+const slim = projects.map(({ links, data, say, when, ...p }) => p);
 ---
-<Shell title="GIS development & climate research"><section class="hero"><div class="wrap hero-grid"><div><small><i></i> GIS DEVELOPMENT & CLIMATE RESEARCH</small><h1>Mapping a<br/><em>changing Earth.</em></h1><p class="intro">I’m Shawn Preston. I build geospatial tools to study wildfires, extreme heat and the places where hazards overlap.</p><div class="actions"><a class="button" href="#projects">Explore projects ↓</a><a class="quiet" href="https://github.com/shawnatwsu">View GitHub ↗</a></div></div><Globe/></div></section>
-<section class="wrap section" id="projects"><div class="heading"><div><small>HAZARD APPLICATIONS</small><h2>Featured projects</h2></div><a href="/portfolio.html">Map portfolio ↗</a></div><div class="cards">{projects.map(p=><a class="card" href={'/projects/'+p.slug+'.html'}><div class={'thumb '+p.slug}><img src={'/media/'+p.image+'.webp'} alt={p.alt} loading="lazy"/></div><div class="pad"><small>{p.category}</small><h3>{p.name} <span>↗</span></h3><p>{p.summary}</p></div></a>)}</div></section>
-<section class="wrap section"><small>FIELD & LAB</small><h2>Beyond the dashboards</h2><div class="duo"><a class="feature" href="/portfolio.html"><h3>GIS & automation ↗</h3><p>Satellite observations, storm impacts and reproducible mapping workflows.</p></a><a class="feature" href="/research.html"><h3>Climate research ↗</h3><p>Heat, winter chill and the changing climate of U.S. apple-growing regions.</p></a></div></section></Shell>
+<!doctype html><html lang="en"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/><title>{title}</title><meta name="description" content={description}/><meta name="theme-color" content="#030506"/><link rel="canonical" href="https://shawnatwsu.github.io/"/><link rel="icon" href="data:,"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;500;600&display=swap"/></head>
+<body>
+<a class="skip" href="#projects">Skip to the projects</a>
+<canvas id="gl" aria-hidden="true"></canvas><div id="shade" aria-hidden="true"></div><div id="marks"></div>
+<header><a class="name" href="/">Shawn Preston</a><nav aria-label="Pages">{pages.map(([l, h]) => <a href={h}>{l}</a>)}<button type="button" data-open="contact">Contact</button></nav><button type="button" id="menu" data-open="contact">Menu</button></header>
+<main>
+<section id="say"><h1>Climate science, atmospheric science and GIS</h1><p id="lead">Maps and globes I make as a hobby, plus some research from school. Pick one.</p>
+<div class="seg" role="group" aria-label="Show"><button type="button" data-group="" aria-pressed="true">All</button>{Object.entries(groups).map(([k, n]) => <button type="button" data-group={k} aria-pressed="false"><i class={k}></i>{n}</button>)}</div></section>
+<section id="projects" aria-label="Projects" tabindex="-1"><button type="button" class="go back" aria-label="Earlier in the list" hidden>←</button><ul id="strip">
+{projects.map(p => <li data-id={p.id} data-group={p.group}><a class="tile" href={p.links[0][1]}><img src={`/media/hub/${p.id}.webp`} alt="" width="168" height="92" decoding="async"/><span><i class={p.group}></i>{p.short || p.name}</span></a>
+<article class="card" aria-label={p.name}><a class="pic" href={p.links[0][1]} tabindex="-1"><img src={`/media/hub/${p.id}.webp`} alt={`Picture from ${p.name}`} loading="lazy"/></a><div class="words"><p class="meta"><i class={p.group}></i>{groups[p.group]}, {p.when}</p><h2>{p.name}</h2><p>{p.say}</p><p class="links">{p.links.map(([l, h], i) => <a class={i ? 'more' : 'main'} href={h}>{l}</a>)}</p>{p.data && <p class="data">Data: {p.data}</p>}</div></article></li>)}
+</ul><button type="button" class="go on" aria-label="Later in the list">→</button></section>
+<aside id="panel" aria-live="polite" hidden><div class="bar"><button type="button" id="prev" aria-label="Previous project">←</button><button type="button" id="next" aria-label="Next project">→</button><button type="button" id="close" aria-label="Close">Close</button></div><div id="slot"></div></aside>
+<p id="src"><span id="now"></span> <button type="button" data-open="sources">Sources</button></p>
+</main>
+<dialog id="contact" aria-label="Contact"><form method="dialog"><button class="x">Close</button></form><h2 class="only-large">Contact</h2><h2 class="only-small">Menu</h2><ul><li class="only-small">{pages.map(([l, h]) => <a href={h}>{l}</a>)}</li><li><a href="mailto:shawnxpreston@gmail.com">shawnxpreston@gmail.com</a></li><li><a href="https://linkedin.com/in/shawnxprestonms">LinkedIn</a></li><li><a href="https://github.com/shawnatwsu">GitHub</a></li></ul></dialog>
+<dialog id="sources" aria-label="Sources"><form method="dialog"><button class="x">Close</button></form><h2>What you are looking at</h2>
+<dl><dt>The Americas and the Pacific</dt><dd id="s-goes">The newest picture from the <a href="https://www.star.nesdis.noaa.gov/goes/">NOAA GOES-East and GOES-West satellites</a>. The time shown is when NOAA posted it, a little after it was taken. At night it shows clouds in infrared over a fixed picture of city lights.</dd>
+<dt>The rest of the world</dt><dd id="s-yest">Yesterday's picture from the NOAA-20 satellite, through <a href="https://nasa-gibs.github.io/gibs-api-docs/">NASA GIBS</a>. Where it has no picture, NASA's Blue Marble, a cloud-free map that is not from today.</dd>
+<dt>Night</dt><dd>City lights are NASA's Black Marble, from 2016. The line between day and night is worked out from the time on your device.</dd>
+<dt>Earthquakes and fires</dt><dd><a href="https://earthquake.usgs.gov/earthquakes/feed/">USGS</a>, magnitude 2.5 and up, the last 24 hours. <a href="https://eonet.gsfc.nasa.gov/">NASA EONET</a>, wildfires still open from the last 20 days. They show when you pick NEXUS or WildfireIQ.</dd>
+<dt>Borders</dt><dd><a href="https://www.census.gov/geographies/mapping-files/time-series/geo/cartographic-boundary.html">US Census Bureau</a> and <a href="https://github.com/nvkelso/natural-earth-vector">Natural Earth</a>.</dd></dl>
+<p>The data behind each project, and how this page works, are written up <a href="https://github.com/shawnatwsu/shawnatwsu.github.io#readme">on GitHub</a>.</p><p>This is a personal site I keep as a hobby. It is not run or endorsed by any of these agencies.</p></dialog>
+<script type="application/json" id="hub" set:html={JSON.stringify(slim)}></script>
+<script>import '../home/main.js';</script>
+</body></html>
