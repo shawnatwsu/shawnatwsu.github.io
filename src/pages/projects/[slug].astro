@@ -1,8 +1,11 @@
 ---
 import Shell from '../../layouts/Shell.astro';
-import {projects} from '../../projects.js';
-export function getStaticPaths(){return projects.map(project=>({params:{slug:project.slug},props:{project}}))}
-const {project:p}=Astro.props;
-const original={cascadia:'cascadia/conus_conditions.png',wildfireiq:'wildfireiq.png',nexus:'nexus-hazard.png'}[p.slug];
+import { projects } from '../../projects.js';
+export function getStaticPaths() { return projects.map(project => ({ params: { slug: project.slug }, props: { project } })); }
+const { project: p } = Astro.props;
 ---
-<Shell title={p.name} description={p.summary}><article class="wrap section"><a class="back" href="/#projects">← Featured projects</a><small>{p.category}</small><h1>{p.name}</h1><p class="intro">{p.summary}</p><div class="actions"><a class="button" href={p.more}>{p.action} ↗</a><a href={'https://github.com/shawnatwsu/'+p.repo}>Source on GitHub ↗</a></div><div class="case"><figure><a href={'/assets/'+original}><img src={'/media/'+p.image+'.webp'} alt={p.alt}/></a><figcaption>{p.alt} · Open full resolution</figcaption></figure><div><h2>{p.question}</h2><p>{p.method}</p><h3>What it shows</h3><p>{p.result}</p><h3>Limits</h3><p>{p.limit}</p></div></div></article></Shell>
+<Shell title={p.name} description={p.summary}>
+<section class="top"><span class="tag"><i class={p.hue}></i>{p.tag}</span><h1>{p.name}</h1><p>{p.summary}</p><p class="links"><a class="main" href={p.main[1]}>{p.main[0]}</a><a href={'https://github.com/shawnatwsu/' + p.repo}>Code</a></p></section>
+<section class="row"><a class:list={['pic', p.dark && 'dark']} href={`/media/big/${p.big}.webp`} data-big data-cap={p.name}><img src={`/media/big/${p.big}.webp`} alt={p.alt}/></a>
+<div><h2>How it works</h2>{p.how.map(t => <p>{t}</p>)}<h3 style="margin-top:28px">What you get</h3><p>{p.found}</p><h3 style="margin-top:28px">Good to know</h3><p>{p.limit}</p><p class="small">Data: {p.data}.</p></div></section>
+</Shell>

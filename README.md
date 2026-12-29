@@ -1,6 +1,6 @@
 # shawnatwsu.github.io
 
-Shawn Preston's personal site: climate, weather and GIS projects. It is a hobby site, plus some research from school.
+Shawn Preston's personal site: weather, climate and GIS projects. Some of it was thesis work at WSU, some was done with NOAA, and some is just for fun.
 
 https://shawnatwsu.github.io
 
@@ -10,10 +10,11 @@ It is not run or endorsed by NOAA, NASA, USGS or any other agency named here. No
 
 | Address | What it is |
 | --- | --- |
-| `/` | A live globe with 16 projects to pick from |
+| `/` | A live globe with 17 projects to pick from |
 | `/storm-train/` | Storm Train, a live globe of storms, temperature, wind, rivers and alerts |
-| `/research.html` | The two apple climate studies |
-| `/portfolio.html` | Maps |
+| `/atmospheric-symphony/` | Atmospheric Symphony, live weather played as music |
+| `/research.html` | An apple's year, 50 climate model runs and 21 cities, from the WSU thesis and the work with NOAA |
+| `/portfolio.html` | Clips of the maps that move, and a table of still maps to push around and zoom into |
 | `/projects/*.html`, `/validation.html` | Cascadia, WildfireIQ and NEXUS, and how Cascadia was tested |
 | `/about.html` | About |
 
@@ -44,24 +45,65 @@ Good to know:
 | --- | --- | --- | --- |
 | Storm Train | December 2026 | NOAA, National Weather Service. Full list under Sources on its page | `public/storm-train/` |
 | Emberward | July 2026 | NASA GISTEMP, ERA5 and four more temperature records | [emberward](https://github.com/shawnatwsu/emberward) |
+| Atmospheric Symphony | February 2026 | Open-Meteo | `public/atmospheric-symphony/` |
 | Cascadia | June 2026 | USGS, NOAA, gridMET, NASA FIRMS, US Census | [cascadia](https://github.com/shawnatwsu/cascadia) |
 | WildfireIQ | February 2026 | Open-Meteo, NASA EONET, National Weather Service | [wildfireiq](https://github.com/shawnatwsu/wildfireiq) |
 | NEXUS | February 2026 | USGS, NASA EONET | [nexus-hazard](https://github.com/shawnatwsu/nexus-hazard) |
 | HazardApp | 2025 | NASA FIRMS, National Weather Service, Open-Meteo | [HazardApp](https://github.com/shawnatwsu/HazardApp) |
-| Kerr County flood | July 2025 | gridMET | Not online |
+| Kerr County flood | July 2025 | gridMET, CoCoRaHS rain gauges through [ACIS](https://www.rcc-acis.org/) | Not online |
+| July 2024 heat, US and Oregon | July 2024, redone December 2026 | [NOAA nClimGrid-Daily](https://doi.org/10.25921/c4gt-r169), [NOAA Climate at a Glance](https://www.ncei.noaa.gov/access/monitoring/climate-at-a-glance/), weather stations through [ACIS](https://www.rcc-acis.org/) | Not online |
 | March heat, Pacific Northwest | March 2025 | gridMET | [MarchHeatPNW](https://github.com/shawnatwsu/MarchHeatPNW) |
 | South Carolina wildfires | Spring 2025 | Sentinel-2, VIIRS | [airquality](https://github.com/shawnatwsu/airquality) |
 | City heat and night lights | 2025 | Landsat 8, VIIRS | [NOAA-PATHWAY-PROJECT-2025_UHI](https://github.com/shawnatwsu/NOAA-PATHWAY-PROJECT-2025_UHI) |
 | Climate risk for US apples | 2024 | gridMET | [Changing-Climate-Risks…](https://github.com/shawnatwsu/Changing-Climate-Risks-for-High-Value-Tree-Fruit-Production-across-the-United-States) |
-| US apples, 2031 to 2060 | 2024 | CESM2 Large Ensemble, gridMET | [Projected-Changes…](https://github.com/shawnatwsu/Projected-Changes-in-Climate-Conditions-Affecting-U.S.-Apple-Production-Using-Large-Ensembles) |
-| July 2024 heat | July 2024 | Not named on the maps | Not online |
-| Texas winter storm | February 2021 | NASA Black Marble (VIIRS), county poverty rates for 2021. The code names the poverty file but not where it came from | [2021_Texas_Storm](https://github.com/shawnatwsu/2021_Texas_Storm) |
+| Fifty hot futures | 2024, redrawn December 2026 | CESM2 Large Ensemble | [Projected-Changes…](https://github.com/shawnatwsu/Projected-Changes-in-Climate-Conditions-Affecting-U.S.-Apple-Production-Using-Large-Ensembles) |
+| Texas winter storm | February 2021 | NASA Black Marble (VIIRS). County poverty rates for 2021 from the [USDA Economic Research Service](https://www.ers.usda.gov/data-products/county-level-data-sets), which takes them from the Census Bureau (SAIPE) | [2021_Texas_Storm](https://github.com/shawnatwsu/2021_Texas_Storm) |
 | Every Earth Day since 1948 | April 2025 | NCEP/NCAR Reanalysis | [earthday2025](https://github.com/shawnatwsu/earthday2025) |
 | Greenhouse Invaders | 2021 | None, it is a game | [Greenhouse-Invaders](https://github.com/shawnatwsu/Greenhouse-Invaders) |
 
 ## Storm Train
 
 `public/storm-train/` is plain HTML and JavaScript that runs as it is, with nothing to build. Each view says whether it is observed or from a computer model, and links its source. The atmospheric river levels are the page's own calculation, not an official rating. Past winters and their numbers are in `numbers.html`.
+
+## Research page
+
+The findings come from Preston, Rajagopalan, Yourek, Kalcsits and Singh (2024), *Environmental Research Letters* 19, 124092, [doi.org/10.1088/1748-9326/ad90f4](https://doi.org/10.1088/1748-9326/ad90f4). The page has three parts, and `src/research.json` holds their data.
+
+- **An apple's year.** The arcs are the months the study counts for each measure. The maps are its trend maps for 1979 to 2022 in new colors, read from the full-size figure. The county results come from the abstract, and "no clear change" from the study's county charts. No county chart exists for winter chill.
+- **50 futures.** The trend in June to August days above 34 °C, 1980 to 2064, in 50 runs of the CESM2 Large Ensemble (SSP3-7.0). It is a model, not a forecast.
+- **21 hot cities.** Ground temperature from Landsat 8, compared with green land nearby. The discs are read from the poster, about 12 miles across, summer 2023. A few squares at the edges of color steps can be one step off. The bars are the poster's regional averages for June to September, 2017 to 2023.
+
+An older figure, `CESM2-LE Impacts on Apples.png`, was taken off in December 2026. Its 50 small maps sat up to 4 degrees too far south, two of its charts showed far more growing warmth than a season has, and its count for 2031 to 2060 seems to cover 34 summers instead of 30.
+
+The clips on the Maps and About pages are recordings of the projects themselves, in `public/media/clips/`.
+
+The Earth on the About page is the newest full-disk picture from NOAA's GOES-West satellite.
+
+## Kerr County flood maps
+
+Corrected in December 2026. The first version had rainfall rates in inches per hour that were only the day's total times 0.6 or 0.7, an "above normal" chart that used a typed-in 0.8 inches, a chart of standard deviations, and a "7-day" total that covered six days. The first three are gone and the last is relabeled. The worst rain fell overnight into July 4, and gridMET counts it under July 3.
+
+## Earth Day animation
+
+The first version had a "global mean" chart beside the globe. It averaged every grid point equally, which counts the poles too much, so it was taken off in December 2026. The globe is unchanged: each April 22 compared with the 1981 to 2010 average for that date.
+
+## July 2024 heat maps
+
+The first version ran on a temperature file that was too cool: it gave Miami 17 days above 86 °F, and the airport measured 31. A third picture from that file, `July 2024 Heat Exposure Anomaly.png`, was taken off. This version counts the days in NOAA's nClimGrid-Daily, a grid of about 5 km built from weather stations. NOAA ends each day in the early morning, so its July covers the highs of June 30 to July 30. "Usual" is each county's July average for 1991 to 2020. The city counts are station measurements for July 1 to 31.
+
+Checked against NOAA's published July 2024 average highs: Oregon 87.6 °F here and 87.7 °F there, the lower 48 states 88.4 °F here and 88.5 °F there.
+
+## Atmospheric Symphony
+
+`public/atmospheric-symphony/` is one HTML file. It asks [Open-Meteo](https://open-meteo.com/) for the weather now in the chosen city and makes the music in the browser:
+
+- Below 50 °F the chords turn minor
+- Low pressure lowers the notes
+- Clouds muffle the sound
+- Humid air adds hiss
+- Wind speeds up the notes in the Ambient and Cinematic modes
+
+If the weather does not load, it says so and nothing plays.
 
 ## Working on it
 
@@ -82,10 +124,12 @@ npm run build
 | `src/home/earth.js` | The globe |
 | `src/home/main.js` | Dots, cards, filters and live feeds |
 | `src/projects.js` | The Cascadia, WildfireIQ and NEXUS pages |
-| `src/gallery.json` | The maps on `/portfolio.html` |
+| `src/layouts/Shell.astro`, `src/site.css` | The menu, footer and look of every other page |
+| `src/research.js`, `src/maps.js`, `src/about.js` | The moving parts of the Research, Maps and About pages, each with its own `.css` |
+| `src/viewer.js` | The window for zooming into a map |
 | `public/assets/` | Full-size maps and reports |
 
-To add a project, add an entry to `src/home/hub.js`, put a small picture in `public/media/hub/` named after its `id`, and add a row to the table above. Check every number and source against the project itself first.
+To add a project, add an entry to `src/home/hub.js`, put a small picture in `public/media/hub/` named after its `id`, a large one in `public/media/big/` if it goes on the Maps page (listed in `src/pages/portfolio.astro`), and add a row to the table above. Check every number and source against the project itself first.
 
 ## Built with
 

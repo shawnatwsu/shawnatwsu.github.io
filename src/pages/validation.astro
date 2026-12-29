@@ -1,11 +1,17 @@
 ---
 import Shell from '../layouts/Shell.astro';
-const tests=[
-['Flood discrimination','Across 100 independent NWS events, ROC-AUC was 0.715, or 0.73 with same-season controls. Daily inputs can miss short-lived flash flooding.','flood_performance_sameseason'],
-['Flood lead time','Skill held to seven days in the retrospective experiment. It used ERA5 precipitation, so real forecast errors could shorten that horizon.','flood_leadtime'],
-['Fire danger','Against 80 FIRMS fires with seasonally matched controls, wildfire ROC-AUC was 0.71. This measures whether the score distinguishes conditions associated with observed fires.','fire_performance_sameseason'],
-['Flood calibration','Out-of-fold ROC-AUC reached 0.95 and Brier skill was +0.51 within the training distribution. The independent-event evaluation above addresses a different question.','flood_calibration'],
-['Cascade skill','The cascade won six of eleven smoke episodes. The confidence interval for the difference spans zero.','cascade_skill'],
-['Seasonal outlook','The ENSO comparison gave a correlation near 0.4 but ranked probability skill near zero. Seasonal probabilities remain exploratory.','enso_skill']];
+const tests = [
+  ['Can it spot floods?', 'Yes, better than a coin flip. It scored 0.715 on 100 floods recorded by the National Weather Service, and 0.73 when compared with days from the same season. Daily data can miss flash floods.', 'flood_performance_sameseason'],
+  ['How far ahead?', 'The flood score still worked seven days out. That used rainfall that had already happened, so a real forecast would probably do worse.', 'flood_leadtime'],
+  ['Can it spot fire weather?', 'It scored 0.71 on 80 fires seen by satellite, compared with days from the same season. It tells dangerous conditions apart. It does not predict a fire.', 'fire_performance_sameseason'],
+  ['Are the flood odds right?', 'On data like the data it learned from, it scored 0.95. The test on 100 separate floods is the fairer one.', 'flood_calibration'],
+  ['Does linking hazards help?', 'Not proven. Linking fire to smoke did better in 6 of 11 smoke events, which is too close to call.', 'cascade_skill'],
+  ['Can it see a season ahead?', 'Not really. There is a weak link with El Niño, about 0.4, but the forecasts were hardly better than guessing the average.', 'enso_skill']];
+const more = [['People in the way', 'impact_conus'], ['Report for one address', 'parcel_report'], ['Season outlook', 'seasonal_outlook']];
 ---
-<Shell title="Cascadia validation"><article class="wrap section"><a href="/projects/cascadia.html">← Cascadia case study</a><h1>Testing Cascadia</h1><p class="intro">How well do retrospective hazard scores separate observed events from matched non-events?</p><p class="evidence">These are the project’s reported experiments. The repository provides the methods and reproduction commands. Cascadia is a research prototype. Use official warnings for emergency decisions.</p><a href="https://github.com/shawnatwsu/cascadia">Methods & source code ↗</a><div class="cards results">{tests.map(([title,body,fig])=><article class="feature"><small>Validation</small><h3>{title}</h3><p>{body}</p><a href={'/assets/cascadia/'+fig+'.png'}>View {title.toLowerCase()} figure ↗</a></article>)}</div><h2>Model outputs</h2><div class="actions">{[['National exposure','impact_conus'],['Parcel report','parcel_report'],['Seasonal outlook','seasonal_outlook']].map(([label,fig])=><a href={'/assets/cascadia/'+fig+'.png'}>{label} ↗</a>)}</div></article></Shell>
+<Shell title="Testing Cascadia" description="Six tests of Cascadia's hazard scores against real events.">
+<section class="top"><h1>Does Cascadia really work?</h1><p>I ran it on past events to find out. The scores go from 0.5, a coin flip, to 1, perfect.</p><p class="links"><a class="main" href="https://github.com/shawnatwsu/cascadia">See the code</a><a href="/projects/cascadia.html">About Cascadia</a></p></section>
+<section class="grid">{tests.map(([t, b, f], i) => <article><a class="pic" href={`/assets/cascadia/${f}.png`} data-big data-cap={t}><img src={`/assets/cascadia/${f}.png`} alt={`Chart: ${t}`} loading={i > 2 ? 'lazy' : 'eager'} style="object-fit:contain"/></a><h3>{t}</h3><p>{b}</p></article>)}</section>
+<section><h2>What it makes</h2><section class="grid">{more.map(([t, f]) => <article><a class="pic" href={`/assets/cascadia/${f}.png`} data-big data-cap={t}><img src={`/assets/cascadia/${f}.png`} alt={t} loading="lazy" style="object-fit:contain"/></a><h3>{t}</h3></article>)}</section></section>
+<p class="fine">Cascadia is an experiment. Use official warnings for real decisions.</p>
+</Shell>

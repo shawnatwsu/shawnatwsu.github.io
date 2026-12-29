@@ -1,7 +1,51 @@
 ---
 import Shell from '../layouts/Shell.astro';
-const studies=[
-['Historical climate risk','Changing climate risks for high-value tree fruit production across the United States','A look at how climate conditions relevant to tree fruit have shifted across U.S. growing regions.','/media/map-6.webp','Changing-Climate-Risks-for-High-Value-Tree-Fruit-Production-across-the-United-States'],
-['Climate projections','Projected changes in climate conditions affecting U.S. apple production','Large ensembles from CESM2 offer multiple realizations of a warming climate. Comparing those runs helps put shifts in growing conditions in the context of year-to-year variability.','/media/map-7.webp','Projected-Changes-in-Climate-Conditions-Affecting-U.S.-Apple-Production-Using-Large-Ensembles']];
+import '../research.css';
+/* The wheel is Figure 1 of the study: which months each measure counts. Angles run clockwise from 1 January. */
+const rings = [['cp', 'Winter chill', 240, 450], ['cdd', 'Freezing cold', 300, 450], ['gdd1', 'Bud-waking warmth', 0, 120], ['gdd2', 'Warmth to grow in', 0, 270], ['heat', 'Extreme heat', 150, 240, 1], ['nights', 'Warm nights', 210, 270, 1]];
+const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const at = (r, a) => [300 + r * Math.sin(a * Math.PI / 180), 300 - r * Math.cos(a * Math.PI / 180)].map(v => v.toFixed(1)).join(' ');
+const arc = (r, a, b) => `M${at(r, a)}A${r} ${r} 0 ${Math.abs(b - a) > 180 ? 1 : 0} ${b > a ? 1 : 0} ${at(r, b)}`;
+const mid = i => 133 + i * 27;
+const regions = [['Southwest', 11.2, 'Phoenix, Los Angeles, Las Vegas'], ['Northwest', 8.7, 'Seattle, Portland, Boise'], ['Southeast', 4.9, 'Miami, Atlanta, Charlotte'], ['Northeast', 4.5, 'New York, Boston, Philadelphia'], ['Northern Plains', 4.4, 'Omaha, Lincoln, Sioux Falls'], ['Southern Plains', 4.1, 'Houston, Dallas, Austin'], ['Midwest', 3.8, 'Chicago, Minneapolis, Detroit']];
+const petal = 'M0 0C-7-5-7-15 0-17C7-15 7-5 0 0Z', leaf = 'M0 0C6-13 22-15 33-6C24 6 9 8 0 0Z';
 ---
-<Shell title="Climate research" active="Research"><section class="wrap section"><small>ENVIRONMENTAL SCIENCE</small><h1>Climate research</h1><p class="intro">How do changing temperatures reshape the places where apples can grow?</p>{studies.map(([label,title,body,image,repo],i)=><article class="case"><figure><img src={image} alt={label+' figure for U.S. apple-growing regions'} loading="lazy"/></figure><div><small>{label}</small><h2>{title}</h2><p>{body}</p><div class="actions"><a href={'https://github.com/shawnatwsu/'+repo}>Research code ↗</a>{i===0 && <a href="https://www.researchgate.net/publication/385719286_Changing_climate_risks_for_high-value_tree_fruit_production_across_the_United_States">Read the study ↗</a>}</div></div></article>)}</section></Shell>
+<Shell title="Research" active="Research" earth={false} description="Spin through an apple's year, flip through 50 climate model runs and look down on 21 hot cities. Shawn Preston's thesis at WSU and a project with NOAA.">
+<section class="intro"><h1>Apples, heat and 50 futures</h1><p>My thesis at Washington State University, and a project with NOAA. Pick one and play with it.</p>
+<div class="tabs" role="tablist" aria-label="Research">{[['year', 'An apple\'s year', 'WSU thesis'], ['runs', '50 futures', 'WSU thesis'], ['cities', '21 hot cities', 'With NOAA']].map(([id, n, w], i) => <button role="tab" type="button" id={'t-' + id} aria-controls={id} aria-selected={i ? 'false' : 'true'} tabindex={i ? -1 : 0}><b>{n}</b><span>{w}</span></button>)}</div></section>
+
+<section class="scene" id="year" role="tabpanel" aria-labelledby="t-year"><div class="wheelbox">
+<svg id="wheel" viewBox="-34 -34 668 668" role="slider" tabindex="0" aria-label="Month of the year" aria-valuemin="1" aria-valuemax="12" aria-valuenow="4" aria-valuetext="April">
+<defs><clipPath id="disc"><circle cx="300" cy="300" r="112"/></clipPath>{rings.map(([id, , a, b, up], i) => { const r = mid(i) - 5 + (up ? 10 : 0); return <path id={'p-' + id} d={up ? arc(r, b, a) : arc(r, a, b)}/>; })}</defs>
+<path id="slice" d={`M300 300L${at(276, -15)}A276 276 0 0 1 ${at(276, 15)}Z`}/>
+{months.map((m, i) => <g><line x1={at(120, i * 30).split(' ')[0]} y1={at(120, i * 30).split(' ')[1]} x2={at(276, i * 30).split(' ')[0]} y2={at(276, i * 30).split(' ')[1]}/><text class="mo" data-m={i} x={at(311, i * 30 + 15).split(' ')[0]} y={at(311, i * 30 + 15).split(' ')[1]}>{m}</text></g>)}
+{rings.map(([id, n, a, b], i) => <g class="ring" data-id={id}><path d={arc(mid(i), a, b)}/><text><textPath href={'#p-' + id} startOffset={id === 'heat' || id === 'nights' ? '50%' : '10'} text-anchor={id === 'heat' || id === 'nights' ? 'middle' : 'start'}>{n}</textPath></text></g>)}
+<g id="hand"><circle cx="300" cy="23" r="9"/></g>
+<g clip-path="url(#disc)"><rect id="sky" x="180" y="180" width="240" height="240"/><g transform="translate(300 300) scale(1.12) translate(-303 -272)"><g id="snow">{Array.from({ length: 26 }, (_, i) => <circle cx={196 + (i * 83) % 210} cy={(i * 47) % 240} r={1.3 + i % 3 * .6}/>)}</g>
+<path class="wood" d="M176 262C222 246 258 252 300 244C346 235 380 214 430 204" stroke-width="11"/><path class="wood" d="M246 251C262 232 270 218 292 206M344 234C360 246 376 250 398 252M300 244C300 254 300 262 301 272" stroke-width="5"/><path id="cap" d="M182 256C222 240 258 246 300 238C346 229 380 208 424 199"/>
+<g id="leaves">{[[246, 250, -120], [292, 206, -70], [292, 206, 10], [330, 238, 40], [398, 252, 20], [372, 222, -80], [306, 252, 10], [296, 252, 150]].map(([x, y, r]) => <path d={leaf} transform={`translate(${x} ${y}) rotate(${r})`}/>)}</g>
+<g id="buds">{[[292, 206], [398, 252], [301, 262], [246, 250], [372, 222]].map(([x, y]) => <ellipse cx={x} cy={y} rx="5" ry="7"/>)}</g>
+<g id="bloom">{[[292, 204, 1.1], [398, 252, .95], [302, 266, 1.25], [246, 250, 1], [372, 220, 1.05], [335, 240, .8]].map(([x, y, s]) => <g transform={`translate(${x} ${y}) scale(${s})`}>{[0, 72, 144, 216, 288].map(r => <path d={petal} transform={`rotate(${r})`}/>)}<circle r="4"/></g>)}</g>
+<g id="fruit"><path id="skin" d="M0 8C-10-2-34-4-41 16C-48 40-28 74-11 76C-5 77-4 73 0 73C4 73 5 77 11 76C28 74 48 40 41 16C34-4 10-2 0 8Z"/><path d="M-27 14C-34 24-33 38-28 48" class="shine"/><path d="M0 9C0 3 1-3 3-8" class="stalk"/></g></g></g></svg>
+<button type="button" id="spin" class="pill" aria-pressed="false">Run the year</button></div>
+<div class="tell"><p class="when"><b id="month">April</b><span id="phase">Bud break and flowering</span></p>
+<div class="chips" role="group" aria-label="What counts this month">{rings.map(([id, n]) => <button type="button" data-pick={id} style={`--c:var(--${id})`}>{n}</button>)}</div>
+<p id="what" aria-live="polite"></p>
+<figure class="us"><img id="trend" src="/media/research/gdd1.webp" width="1120" height="709" alt=""/><figcaption><span id="lo"></span><i class="ramp" aria-hidden="true"></i><span id="hi"></span></figcaption></figure><p class="small" id="key"></p>
+<ul class="three" id="three" aria-label="In three big apple counties"></ul></div>
+<div class="foot"><p class="links"><a class="main" href="https://doi.org/10.1088/1748-9326/ad90f4">Read the study</a><a href="/media/big/apples.webp" data-big data-cap="Climate and US apples, 1979 to 2022">See all the charts</a><a href="https://github.com/shawnatwsu/Changing-Climate-Risks-for-High-Value-Tree-Fruit-Production-across-the-United-States">Code</a></p><p class="small">Preston, Rajagopalan, Yourek, Kalcsits and Singh, 2024, Environmental Research Letters 19, 124092. Data: gridMET. The wheel is the study's first figure. The maps are its trend maps, 1979 to 2022, in new colors.</p></div></section>
+
+<section class="scene" id="runs" role="tabpanel" aria-labelledby="t-runs" hidden><div class="big"><canvas id="run" width="1000" height="633" role="img" aria-label="US map of extra hot summer days for the picked run"></canvas><p class="keys"><span>No change</span><i class="heat" aria-hidden="true"></i><span>10 more hot days each decade</span></p></div>
+<div class="tell"><h2>One model, 50 different futures</h2><p>This is one climate model, run 50 times with tiny differences at the start. Every run gets its own weather. Almost everywhere gets more hot summer days in all of them, but where and how fast changes.</p>
+<p class="count"><b id="num">3.6</b><span>more hot days every decade across the US in <strong id="which">run 24</strong></span></p>
+<svg id="dots" viewBox="0 -14 520 106" role="img" aria-label="The 50 runs lined up from the fewest to the most extra hot days"></svg>
+<div class="acts"><button type="button" class="pill" id="flip" aria-pressed="false">Flip through all 50</button><button type="button" class="pill thin" data-run="19">Fewest</button><button type="button" class="pill thin" data-run="24">Most</button></div></div>
+<div class="tiles" id="tiles" role="group" aria-label="Pick a run"></div>
+<div class="foot"><p class="links"><a href="https://github.com/shawnatwsu/Projected-Changes-in-Climate-Conditions-Affecting-U.S.-Apple-Production-Using-Large-Ensembles">Code</a></p><p class="small">A hot day is a high above 93 °F (34 °C) in June, July or August. The change is the straight-line trend from 1980 to 2064. Data: CESM2 Large Ensemble, runs 1 to 50. It assumes emissions keep rising (the SSP3-7.0 pathway). This is a model, not a forecast.</p></div></section>
+
+<section class="scene" id="cities" role="tabpanel" aria-labelledby="t-cities" hidden><div class="orb"><canvas id="city" width="640" height="640" role="img" aria-label="Ground heat in the picked city"></canvas><p class="keys"><span>Cooler</span><i class="cool" aria-hidden="true"></i><span>Hotter than green land</span></p></div>
+<div class="tell"><h2 id="cname">Phoenix</h2><p>This is about 12 miles of the city from space, in the summer of 2023. Orange ground is hotter than the green land nearby. Bright blue is usually water.</p>
+<h3 class="bars-t">Built-up ground beside green land, by region</h3><ul class="bars">{regions.map(([n, c, l]) => <li data-region={n}><span>{n}</span><i style={`width:${(c / 11.2 * 100).toFixed(1)}%`}></i><b>+{Math.round(c * 1.8)} °F</b><em>{l}</em></li>)}</ul></div>
+<div class="orbs" id="orbs" role="group" aria-label="Pick a city"></div>
+<div class="foot"><p class="links"><a class="main" href="/assets/UHI_VIIRS.pdf">Read the poster (PDF)</a><a href="/media/big/urban-heat.webp" data-big data-cap="City heat and night lights, poster">Look at it here</a><a href="https://github.com/shawnatwsu/NOAA-PATHWAY-PROJECT-2025_UHI">Code</a></p><p class="small">I made this as a student trainee at NOAA. It's the temperature of the ground, not the air. Each region is the average of three cities, June to September, 2017 to 2023. Data: Landsat 8, Google Dynamic World.</p></div></section>
+<script>import '../research.js';</script></Shell>

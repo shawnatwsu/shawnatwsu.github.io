@@ -64,6 +64,7 @@ const step = n => { const L = shown(), i = L.findIndex(p => p.id === picked); pi
 function filter(g, keep) { group = g; for (const b of document.querySelectorAll('[data-group]')) if (b.tagName === 'BUTTON') b.setAttribute('aria-pressed', b.dataset.group === g); for (const l of items.values()) l.classList.toggle('off', !!g && l.dataset.group !== g); $('strip').scrollLeft = 0; if (!keep && picked) pick(null); arrows(); }
 for (const b of document.querySelectorAll('button[data-group]')) b.addEventListener('click', () => filter(b.dataset.group));
 for (const [id, l] of items) { const a = l.querySelector('.tile'); a.addEventListener('click', e => { if (!earth || e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); pick(id === picked ? null : id); }); }
+let last = null; $('luck').addEventListener('click', () => { const L = shown().filter(p => p.id !== last), p = L[Math.floor(Math.random() * L.length)]; last = p.id; pick(p.id); });
 $('close').addEventListener('click', () => pick(null)); $('prev').addEventListener('click', () => step(-1)); $('next').addEventListener('click', () => step(1));
 $('gl').addEventListener('tap', () => { if (picked) pick(null); });
 addEventListener('keydown', e => { if (!earth || document.querySelector('dialog[open]') || e.ctrlKey || e.altKey || e.metaKey) return; if (e.key === 'Escape' && picked) pick(null); else if (picked && e.key === 'ArrowRight') step(1); else if (picked && e.key === 'ArrowLeft') step(-1); });
