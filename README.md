@@ -83,6 +83,10 @@ The Earth on the About page is the newest full-disk picture from NOAA's GOES-Wes
 
 Corrected in December 2026. The first version had rainfall rates in inches per hour that were only the day's total times 0.6 or 0.7, an "above normal" chart that used a typed-in 0.8 inches, a chart of standard deviations, and a "7-day" total that covered six days. The first three are gone and the last is relabeled. The worst rain fell overnight into July 4, and gridMET counts it under July 3.
 
+## South Carolina wildfire map
+
+The text on the first version said the two maps showed "strong agreement". That was never measured in any code that could be found, so the words were taken off in December 2026. The maps are unchanged.
+
 ## Earth Day animation
 
 The first version had a "global mean" chart beside the globe. It averaged every grid point equally, which counts the poles too much, so it was taken off in December 2026. The globe is unchanged: each April 22 compared with the 1981 to 2010 average for that date.
