@@ -2,7 +2,10 @@
    Handles the packing NOAA uses for these files: GRIB2 data templates 5.3 (complex packing with spatial differences) and 5.2/5.0. */
 const GFS = (() => {
   const ROOT = "https://noaa-gfs-bdp-pds.s3.amazonaws.com", p2 = n => String(n).padStart(2, "0");
-  const file = (run, h) => { const d = new Date(run), day = `${d.getUTCFullYear()}${p2(d.getUTCMonth() + 1)}${p2(d.getUTCDate())}`, z = p2(d.getUTCHours()); return `${ROOT}/gfs.${day}/${z}/atmos/gfs.t${z}z.pgrb2.1p00.f${String(h).padStart(3, "0")}`; };
+  const parts = (run, h) => { const d = new Date(run); return [`${d.getUTCFullYear()}${p2(d.getUTCMonth() + 1)}${p2(d.getUTCDate())}`, p2(d.getUTCHours()), String(h).padStart(3, "0")]; };
+  const file = (run, h) => { const [day, z, f] = parts(run, h); return `${ROOT}/gfs.${day}/${z}/atmos/gfs.t${z}z.pgrb2.1p00.f${f}`; };
+  /* GEFS, the same model run 31 times: how far the runs typically are from their average (points half a degree apart) */
+  const spread = (run, h) => { const [day, z, f] = parts(run, h); return `https://noaa-gefs-pds.s3.amazonaws.com/gefs.${day}/${z}/atmos/pgrb2ap5/gespr.t${z}z.pgrb2a.0p50.f${f}`; };
   function decode(buf) {
     const b = new Uint8Array(buf), v = new DataView(b.buffer, b.byteOffset, b.byteLength);
     if (String.fromCharCode(...b.subarray(0, 4)) !== "GRIB" || b[7] !== 2) throw Error("not a GRIB2 message");
@@ -25,13 +28,32 @@ const GFS = (() => {
     const out = new Float32Array(n); for (let i = 0; i < n; i++) out[i] = (R + X[i] * E) * D; return { nx, ny, lat0: la1, lon0: lo1, dlat: (la2 - la1) / (ny - 1), dlon: 360 / nx, values: out };
   }
   const index = {};
-  async function field(run, h, name) {
-    const f = file(run, h), I = await (index[f] ||= fetch(f + ".idx").then(r => r.ok ? r.text() : Promise.reject(Error("not out yet: " + f.slice(-30)))).then(t => t.trim().split("\n").map(l => l.split(":"))).catch(e => { delete index[f]; throw e; })), i = I.findIndex(q => name === q[3] + ":" + q[4] || name === q[3]);
-    if (i < 0) throw Error(name + " is not in this file"); const r = await fetch(f, { headers: { Range: `bytes=${I[i][1]}-${I[i + 1] ? I[i + 1][1] - 1 : ""}` } }); if (r.status !== 206) throw Error("the archive did not send part of the file"); return decode(await r.arrayBuffer());
+  async function field(run, h, name, src = file) {
+    const f = src(run, h), I = await (index[f] ||= fetch(f + ".idx").then(r => r.ok ? r.text() : Promise.reject(Error("not out yet: " + f.slice(-30)))).then(t => t.trim().split("\n").map(l => l.split(":"))).catch(e => { delete index[f]; throw e; })), i = I.findIndex(q => name === q[3] + ":" + q[4] || name === q[3]);
+    if (i < 0) throw Error(name + " is not in this file"); const r = await fetch(f, { cache: "no-store", headers: { Range: `bytes=${I[i][1]}-${I[i + 1] ? I[i + 1][1] - 1 : ""}` } }); if (r.status !== 206) throw Error("the archive did not send part of the file"); return decode(await r.arrayBuffer());
   }
   /* the newest run whose last wanted hour has been published */
-  async function latest(lastHour = 120, now = Date.now()) { for (let t = Math.floor(now / 216e5) * 216e5, i = 0; i < 6; i++, t -= 216e5) { const r = await fetch(file(t, lastHour) + ".idx", { method: "GET" }).catch(() => null); if (r?.ok) return t; } throw Error("no recent model run"); }
+  async function latest(lastHour = 120, now = Date.now(), src = file) { for (let t = Math.floor(now / 216e5) * 216e5, i = 0; i < 6; i++, t -= 216e5) { const r = await fetch(src(t, lastHour) + ".idx", { method: "GET" }).catch(() => null); if (r?.ok) return t; } throw Error("no recent model run"); }
+  /* moisture flow (integrated water vapor transport), eastward and northward, in kilograms per meter per second:
+     humidity times wind, added up from the ground (ps, in pascals) to the top level. L is in millibars, ground first; q, u and v hold one map per level. */
+  function flow(ps, L, q, u, v) {
+    const n = ps.length, E = new Float32Array(n), N = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      const P = ps[i] / 100; let e = 0, m = 0, pe = 0, pm = 0, pl = 0;
+      for (let k = 0; k < L.length; k++) {
+        const l = L[k], ce = q[k][i] * u[k][i], cm = q[k][i] * v[k][i];
+        if (l < P) {
+          if (!pl) { e += (P - l) * ce; m += (P - l) * cm; }
+          else if (pl > P) { const f = (pl - P) / (pl - l); e += (P - l) * (pe + (ce - pe) * f + ce) / 2; m += (P - l) * (pm + (cm - pm) * f + cm) / 2; }
+          else { e += (pl - l) * (pe + ce) / 2; m += (pl - l) * (pm + cm) / 2; }
+        }
+        pe = ce; pm = cm; pl = l;
+      }
+      E[i] = e * 100 / 9.80665; N[i] = m * 100 / 9.80665;
+    }
+    return { E, N };
+  }
   const at = (g, lat, lon) => { const y = (lat - g.lat0) / g.dlat, x = ((lon - g.lon0) % 360 + 360) % 360 / g.dlon, i = Math.min(g.ny - 2, Math.floor(y)), j = Math.floor(x), a = y - i, c = x - j, q = (r, s) => g.values[r * g.nx + s % g.nx]; return (1 - a) * ((1 - c) * q(i, j) + c * q(i, j + 1)) + a * ((1 - c) * q(i + 1, j) + c * q(i + 1, j + 1)); };
-  return { file, decode, field, latest, at };
+  return { file, spread, decode, field, latest, flow, at };
 })();
 if (typeof module !== "undefined") module.exports = GFS;

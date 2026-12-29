@@ -11,7 +11,7 @@ It is not run or endorsed by NOAA, NASA, USGS or any other agency named here. No
 | Address | What it is |
 | --- | --- |
 | `/` | A live globe with 17 projects to pick from |
-| `/storm-train/` | Storm Train, a live globe of storms, temperature, wind, rivers and alerts |
+| `/storm-train/` | Storm Train, a live globe of storms, atmospheric rivers, temperature, wind, rivers, mountain snow and alerts |
 | `/atmospheric-symphony/` | Atmospheric Symphony, live weather played as music |
 | `/research.html` | An apple's year, 50 climate model runs and 21 cities, from the WSU thesis and the work with NOAA |
 | `/portfolio.html` | Clips of the maps that move, and a table of still maps to push around and zoom into |
@@ -43,7 +43,7 @@ Good to know:
 
 | Project | When | Data | Code |
 | --- | --- | --- | --- |
-| Storm Train | December 2026 | NOAA, National Weather Service. Full list under Sources on its page | `public/storm-train/` |
+| Storm Train | December 2026 | NOAA, National Weather Service, USDA. Full list under Sources on its page | `public/storm-train/` |
 | Emberward | July 2026 | NASA GISTEMP, ERA5 and four more temperature records | [emberward](https://github.com/shawnatwsu/emberward) |
 | Atmospheric Symphony | February 2026 | Open-Meteo | `public/atmospheric-symphony/` |
 | Cascadia | June 2026 | USGS, NOAA, gridMET, NASA FIRMS, US Census | [cascadia](https://github.com/shawnatwsu/cascadia) |
@@ -63,7 +63,13 @@ Good to know:
 
 ## Storm Train
 
-`public/storm-train/` is plain HTML and JavaScript that runs as it is, with nothing to build. Each view says whether it is observed or from a computer model, and links its source. The atmospheric river levels are the page's own calculation, not an official rating. Past winters and their numbers are in `numbers.html`.
+`public/storm-train/` is plain HTML and JavaScript that runs as it is, with nothing to build. Each view says whether it is observed or from a computer model, and links its source. The atmospheric river levels are the page's own calculation, not an official rating.
+
+- **Atmospheric rivers.** The moisture map is worked out in the browser (`GFS.flow` in `gfs.js`) from GFS humidity and wind at six heights, one map every 12 hours. Tested on 29 December 2026 against 17 heights: usually within 5%. The 14 coast places use eight heights from Open-Meteo.
+- **How sure?** Air pressure spread of the 31 GEFS runs, straight from NOAA. Rain and pressure of each run at one place come from Open-Meteo. NOAA's spread matched the 31 separate runs at five test places.
+- **Snow.** About 890 USDA SNOTEL stations. On 29 December 2026 the water in the snow matched the USDA's own daily report at all 180 stations compared in Washington, Oregon and California.
+
+ Past winters and their numbers are in `numbers.html`.
 
 ## Research page
 
