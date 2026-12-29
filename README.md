@@ -11,7 +11,7 @@ It is not run or endorsed by NOAA, NASA, USGS or any other agency named here. No
 | Address | What it is |
 | --- | --- |
 | `/` | A live globe with 17 projects to pick from |
-| `/storm-train/` | Storm Train, a live globe of storms, atmospheric rivers, temperature, wind, rivers, mountain snow and alerts |
+| `/storm-train/` | Storm Train, a live globe of the planet's clouds, storms, atmospheric rivers, temperature, wind, rivers, mountain snow and alerts |
 | `/atmospheric-symphony/` | Atmospheric Symphony, live weather played as music |
 | `/research.html` | An apple's year, 50 climate model runs and 21 cities, from the WSU thesis and the work with NOAA |
 | `/portfolio.html` | Clips of the maps that move, and a table of still maps to push around and zoom into |
@@ -36,14 +36,16 @@ Good to know:
 
 - The time shown for the GOES picture is when NOAA posted it, some minutes after it was taken.
 - At night, GOES GeoColor shows clouds in infrared over a fixed picture of city lights.
-- The line between day and night is worked out from the clock on the visitor's device.
+- The line between day and night is worked out from the clock on the visitor's device. The night side of the satellite pictures is dimmed by the same line, because GeoColor draws night clouds bright.
+- A page left open looks for a newer GOES picture every 10 minutes.
+- Borders are the same set as on Storm Train: thin gray state lines and a full white outline for every country, made with one script.
 - A dot marks where a project's work took place. Projects that cover the whole country or the whole world have no dot.
 
 ## The projects and their data
 
 | Project | When | Data | Code |
 | --- | --- | --- | --- |
-| Storm Train | December 2026 | NOAA, National Weather Service, USDA. Full list under Sources on its page | `public/storm-train/` |
+| Storm Train | December 2026 | NOAA, National Weather Service, USDA, GDACS. Full list under Sources on its page | `public/storm-train/` |
 | Emberward | July 2026 | NASA GISTEMP, ERA5 and four more temperature records | [emberward](https://github.com/shawnatwsu/emberward) |
 | Atmospheric Symphony | February 2026 | Open-Meteo | `public/atmospheric-symphony/` |
 | Cascadia | June 2026 | USGS, NOAA, gridMET, NASA FIRMS, US Census | [cascadia](https://github.com/shawnatwsu/cascadia) |
@@ -144,3 +146,7 @@ To add a project, add an entry to `src/home/hub.js`, put a small picture in `pub
 ## Built with
 
 [Astro](https://astro.build), [three.js](https://threejs.org) and the [Hanken Grotesk](https://fonts.google.com/specimen/Hanken+Grotesk) typeface from Google Fonts.
+- **Map lines.** `lines.js` holds thin state lines and one full outline for every country, built from US Census Bureau and Natural Earth files. Coasts outside the US are listed as pieces of the land in `world.js`, so the line sits on the drawn coast.
+- **World.** NOAA's hourly worldwide infrared picture (GMGSI, from nowCOAST) becomes 3D clouds in `earth.js`. The map server stretches each picture, so the page asks it for NOAA's own value at seven points and undoes the stretch. Eight hours at three sizes then agreed with each other. Brightness becomes temperature with NOAA's formula, and temperature becomes height with the GFS model's air. Against NOAA's own GOES-18 cloud heights at 17, 20 and 22 UTC on 29 December 2026: tops at 2 to 4 km were 0.3 km low in the middle case, 4 to 7 km 1.4 km low, 7 to 10 km 2.2 km low, above 10 km 4.3 to 4.5 km low. 45 to 49% of clouds below 2 km show, and 10 to 12% of clear spots show some cloud.
+- **Disasters.** Cyclones, floods, wildfires and droughts with their alert levels come from GDACS. Its alerts are automatic and don't replace official warnings.
+- **Storm diary.** `diary.json` holds the 2026 cyclones and floods GDACS rated Red, with cyclone tracks from NOAA's IBTrACS (provisional), and one Pacific storm followed on GFS maps. New Red events are read from GDACS when the page opens. Replays use the GFS maps in NOAA's public archive.
