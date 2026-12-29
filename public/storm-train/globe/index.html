@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Storm Train globe</title>
+<meta name="claude:search" content="An interactive 3D globe about why the stormiest winter off Washington was not the wettest. Eight views: December 2026 so far, winters 1982-83 and 2015-16 replayed, storms and moisture plumes against rain in 47 winters, one storm in November 2024, the paths of 423 storms, the Pacific cut open along the equator, four jet streams, and this winter so far. Drag to turn the globe, scrub the charts, pick winters. Dark, quiet and scientific.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;500;600&display=swap">
+<style>
+:root{color-scheme:dark;--ink:#eef1ee;--soft:#a9b3b1;--warm:#f4946b;--ice:#9fd0de;--f:"Hanken Grotesk","Segoe UI",system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:#030506;color:var(--ink);font:400 16px/1.5 var(--f);overflow:hidden;font-variant-numeric:tabular-nums}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+:focus-visible{outline:2px solid #fff;outline-offset:3px;border-radius:3px}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}#gl:active{cursor:grabbing}
+#marks{position:fixed;inset:0;pointer-events:none;overflow:hidden;background:radial-gradient(760px 700px at 0 14%,#030506f0 45%,#03050600),radial-gradient(500px 560px at 100% 8%,#030506e6 35%,#03050600)}
+.m{position:absolute;left:0;top:0;opacity:0;white-space:nowrap;font:500 14px/1.2 var(--f);text-shadow:0 0 6px #000,0 0 2px #000;transition:opacity .3s}
+.m.low{font-size:15px;font-weight:600;text-align:center}.m.low small{display:block;font:400 13px/1 var(--f);color:var(--soft)}
+.m.dot::before{content:"";position:absolute;left:-9px;top:6px;width:4px;height:4px;border-radius:50%;background:var(--ink)}
+.m.faint{color:#b9c2c0;font-weight:400;font-size:13px}
+header{position:fixed;left:0;right:0;top:0;height:60px;display:flex;align-items:center;padding:0 32px;gap:24px;z-index:3;background:linear-gradient(#030506e6 30%,#03050600)}
+h1{font-size:17px;font-weight:600;line-height:1.2;margin:0;white-space:nowrap}
+nav{display:flex;margin:0 auto;gap:clamp(12px,2vw,30px)}
+nav button{height:44px;font-size:15px;color:var(--soft);white-space:nowrap;border-bottom:1.5px solid transparent}nav button:hover{color:var(--ink)}
+nav button[aria-current=step]{color:var(--ink);font-weight:500;border-color:var(--ink)}
+#step{display:none;margin-left:auto;align-items:center;gap:2px;color:var(--soft);font-size:15px}#step button{width:44px;height:44px;color:var(--ink)}#step button:disabled{opacity:.3}
+#say{position:fixed;left:32px;top:84px;width:372px;z-index:2}
+h2{font-weight:300;font-size:clamp(28px,2.35vw,36px);line-height:1.1;letter-spacing:-.015em;margin:0 0 14px;text-wrap:balance}
+#when{display:flex;gap:10px;align-items:baseline;color:var(--soft);margin:0 0 16px;font-size:15px}#kind{white-space:nowrap;border:1px solid #ffffff59;border-radius:3px;padding:0 7px;font-size:13px;color:var(--ink);line-height:20px}
+#text p{margin:0 0 11px;color:#d5dbd9}#text a,dialog a{color:inherit;text-underline-offset:3px;text-decoration-color:#ffffff66}#text b{font-weight:600;color:var(--ink)}
+#go{display:flex;gap:22px;align-items:center;margin-top:6px}#go button{height:44px;font-weight:500;white-space:nowrap}#next{border:1.5px solid var(--ink);border-radius:23px;padding:0 20px!important}#next:hover{background:var(--ink);color:#030506}#info{text-decoration:underline;text-underline-offset:4px;text-decoration-color:#ffffff66}
+#keys{position:fixed;right:32px;top:84px;width:236px;display:grid;gap:18px;z-index:2}
+.k h3{font-size:16px;font-weight:500;line-height:1.2;margin:0 0 6px}.k p{margin:0;font-size:13.5px;line-height:1.4;color:var(--soft)}.k p+p{margin-top:6px}
+.o{display:flex;align-items:center;gap:10px;width:100%;min-height:36px;font-weight:500;line-height:1.2;text-align:left;color:var(--soft)}
+.o::before{content:"";width:13px;height:13px;border:1.5px solid currentColor;border-radius:50%;flex:none}.o[aria-pressed=true]{color:var(--ink)}.o[aria-pressed=true]::before{background:var(--ink);border-color:var(--ink)}
+.o.w[aria-pressed=true]::before{background:var(--warm);border-color:var(--warm)}
+.vs{display:grid;grid-template-columns:auto 1fr 1fr;gap:3px 12px;align-items:center}.vs .n{font-size:14px;color:var(--soft)}.vs b{font-size:21px;font-weight:300;line-height:1.3;color:var(--soft)}.vs b.on{color:var(--ink);font-weight:500}.vs .o{gap:6px;font-size:15px;white-space:nowrap}.vs .o::before{width:11px;height:11px}.pair{display:grid;gap:16px}.ramp{height:6px;margin:4px 0 5px}.tick{display:flex;justify-content:space-between;font-size:13px;line-height:1.3;color:var(--soft)}.ln{display:flex;align-items:center;gap:9px;font-size:13.5px;color:var(--soft);line-height:1.35;margin-top:5px}.ln svg{flex:none}
+#luck{display:block;width:100%;height:96px;overflow:visible}#luck text{font:400 13px var(--f);fill:var(--soft)}
+#time{position:fixed;left:0;right:0;bottom:0;height:178px;background:linear-gradient(#03050600,#030506d9 34%,#030506);z-index:1}
+[data-view=q] #time,[data-view=m] #time{height:204px}[data-view=rain] #time{height:272px;background:linear-gradient(#03050600,#030506d9 16%,#030506 40%)}#chart{position:absolute;left:0;top:0;width:100%;height:100%;display:block;outline-offset:-3px}#chart.drag{touch-action:pan-y;cursor:ew-resize}#chart.pick{cursor:pointer}
+#chart text{font:400 13px var(--f);fill:var(--soft)}#chart .v{fill:var(--ink);font-weight:500}#chart .w{fill:var(--ink);font-weight:500}#chart .halo{paint-order:stroke;stroke:#030506;stroke-width:4px;stroke-linejoin:round}
+#play{position:absolute;left:28px;bottom:14px;width:48px;height:48px;border-radius:50%;border:1.5px solid var(--ink);background:#030506}#play svg{display:block;margin:auto;fill:currentColor}
+#months{position:absolute;left:104px;right:32px;bottom:2px;width:calc(100% - 136px);height:44px;margin:0;background:none;appearance:none;-webkit-appearance:none;cursor:ew-resize}
+#months::-webkit-slider-runnable-track{height:2px;background:#ffffff59}#months::-moz-range-track{height:2px;background:#ffffff59}
+#months::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;margin-top:-8px;border-radius:50%;background:var(--ink)}#months::-moz-range-thumb{width:18px;height:18px;border:0;border-radius:50%;background:var(--ink)}
+dialog{width:min(680px,calc(100vw - 24px));max-height:min(78vh,760px);background:#0a0f12;color:#d5dbd9;border:1px solid #ffffff2e;border-radius:6px;padding:0 28px 24px;overflow:auto}dialog::backdrop{background:#030506b3}
+dialog h2{font-size:26px;color:var(--ink);margin:0;padding:22px 60px 4px 0}dialog h3{font-size:16px;font-weight:600;color:var(--ink);margin:20px 0 4px}dialog p{margin:0 0 8px}dialog ul{margin:0;padding-left:18px}dialog li{margin:0 0 6px}dialog b{color:var(--ink);font-weight:600}
+#shut{position:sticky;top:12px;float:right;width:44px;height:44px;margin-right:-14px;background:#0a0f12;border-radius:50%;font-size:22px;line-height:1}
+#wait{position:fixed;inset:0;display:grid;place-items:center;color:var(--soft);pointer-events:none}
+@media(min-width:761px) and (max-width:1080px){header{padding:0 24px;gap:12px}nav{margin-right:0;gap:11px}nav button{font-size:14px}#say{left:24px;width:320px}h2{font-size:26px}#keys{right:24px;width:200px}#text{font-size:15px}.vs{gap:3px 7px}.vs .o{font-size:14px;gap:4px}.vs .o::before{width:10px;height:10px}.vs .n{font-size:13px}}
+@media(max-width:760px){
+ header{height:48px;padding:0 6px 0 16px}nav{display:none}#step{display:flex}h1{font-size:16px}
+ #say{left:16px;right:16px;top:50px;width:auto}h2{font-size:22px;line-height:1.15;margin-bottom:7px}#when{margin:0;font-size:14px}
+ #marks{background:linear-gradient(#030506f2 96px,#03050600 200px)}
+ #dock{position:fixed;left:0;right:0;bottom:0;max-height:64vh;max-height:64dvh;overflow-y:auto;overscroll-behavior:contain;background:linear-gradient(#03050600,#030506e0 40px,#030506 70px);padding-top:36px;-webkit-mask-image:linear-gradient(transparent,#000 36px);mask-image:linear-gradient(transparent,#000 36px)}.big{display:none}.row{display:flex;flex-wrap:wrap;column-gap:16px}
+ #text{padding:0 16px;font-size:14.5px;line-height:1.42}#text p{margin-bottom:7px}#go{margin-top:0}#go button{font-size:15px}#next{height:40px!important}
+ #keys{position:static;width:auto;padding:4px 16px 0;gap:2px}.k p.x{display:none}.k h3{font-size:14px;margin:0}.k p{font-size:13px}
+ .os{display:flex;flex-wrap:wrap;column-gap:16px}.o{width:auto;min-height:38px;font-size:14px;gap:7px}.pair{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+ #luck{height:64px}
+ #time,[data-view] #time{position:relative;height:164px;background:none}[data-view=q] #time,[data-view=m] #time{height:176px}[data-view=rain] #time{height:200px}#chart text{font-size:12px}#play{left:12px;bottom:12px}#months{left:72px;width:calc(100% - 88px)}dialog{padding:0 18px 20px}}
+@media(min-width:761px) and (max-height:740px){#keys{gap:12px}.pair p.x{display:none}}
+@media(min-width:761px) and (max-height:600px){#text p,.k p,.ln,.k:not(.os):not(.vs):not(:has(.os)){display:none}#say{top:58px;width:340px}#keys{top:58px;gap:2px;width:204px}h2{font-size:22px;margin-bottom:8px}#when{margin-bottom:8px;font-size:14px}.o{min-height:30px;font-size:14px}.vs b{font-size:16px}#time{height:150px}[data-view=q] #time,[data-view=m] #time{height:176px}[data-view=rain] #time{height:190px}#marks{background:linear-gradient(90deg,#030506d9 120px,#03050600 400px)}}
+</style>
+</head>
+<body>
+<canvas id="gl" role="img" aria-label="Globe centered on the Pacific"></canvas>
+<div id="marks"></div>
+<header><h1>Storm Train</h1><nav id="nav" aria-label="Views"></nav><div id="step"><button id="back" aria-label="Previous view">&#8249;</button><span id="num"></span><button id="on" aria-label="Next view">&#8250;</button></div></header>
+<main>
+<section id="say"><h2 id="title">The stormiest winter wasn't the wettest</h2><p id="when"><span id="kind">Observed</span><span id="date"></span></p></section>
+<div id="dock"><div id="text"></div><div id="keys"></div>
+<div id="time"><svg id="chart" tabindex="0"></svg><input id="months" type="range" step="1" aria-label="Month" hidden><button id="play" aria-label="Pause"></button></div></div>
+</main>
+<dialog id="more" aria-labelledby="mt"><button id="shut" aria-label="Close">&times;</button><h2 id="mt"></h2><div id="mb"></div></dialog>
+<div id="wait">Loading 47 winters of weather</div>
+<script src="lib/three.js"></script><script src="text.js"></script><script src="land.js"></script><script src="month.js"></script><script src="story.js"></script><script src="rain.js"></script><script id="w1" async fetchpriority="low" src="winter.js" onerror="this.dataset.bad=1"></script><script id="w2" async fetchpriority="low" src="winter2015.js" onerror="this.dataset.bad=1"></script><script src="globe.js"></script>
+</body>
+</html>
