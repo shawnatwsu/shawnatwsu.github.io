@@ -18,7 +18,7 @@ concurrency:
 jobs:
   watch:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -31,15 +31,16 @@ jobs:
           else git worktree add -q --detach --no-checkout clips && git -C clips read-tree --empty; fi
       - name: Look for storms
         id: look
-        run: python -u storms/watch.py clips --minutes 45
-      - name: Keep the newest set
-        if: steps.look.outputs.changed == 'true'
+        timeout-minutes: 150
+        run: python -u storms/watch.py clips --minutes 80
+      - name: Keep the newest set # also after a run that was cut short, so finished clips are never lost
+        if: ${{ !cancelled() && steps.look.outputs.changed == 'true' }}
         run: |
           cd clips && git add -A
           new=$(git -c user.name=storm-watch -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit-tree "$(git write-tree)" -m "Storm clips, $(date -u +%FT%H:%MZ)")
           git push -q --force origin "$new:refs/heads/storm-clips"
       - name: Put it on the site
-        if: steps.look.outputs.changed == 'true'
+        if: ${{ !cancelled() && steps.look.outputs.changed == 'true' }}
         run: gh workflow run pages.yml --ref main
         env:
           GH_TOKEN: ${{ github.token }}

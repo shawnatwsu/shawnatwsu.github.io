@@ -13,12 +13,13 @@ Sources, all free and public:
 
 Only the parts of each file that cover the storm are read, and only the finished videos are saved."""
 import datetime as D, io, math, os, re, ssl, subprocess, threading, time, urllib.parse
-from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, wait as finish
 import certifi, h5py, numpy as np, urllib3
 from PIL import Image
 from scipy.ndimage import gaussian_filter, map_coordinates
 
 WARM, COLD, STEP, FPS = 300.0, 187.0, 1800, 20
+PATIENCE = 720  # seconds one satellite gets for one storm; what hasn't come by then counts as missing, so a stuck server can't hold up the rest
 UTC = D.timezone.utc
 RAD = math.pi / 180
 SATS = {  # name on the page, longitude, which way the mirror sweeps
@@ -245,7 +246,8 @@ def clip(name, box, t0, t1, pts, folder, workers=None, sats=None, wide=1280, log
     t0, t1 = math.ceil(t0 / STEP) * STEP, math.floor(t1 / STEP) * STEP; T = list(range(t0, t1 + 1, STEP)); w = min(wide, round((box[2] - box[0]) / .03 / 16) * 16); began = time.time()
     for sat in sats or choose(pts):
         ww = min(w, round((box[2] - box[0]) / .05 / 16) * 16) if sat in HOURLY else w; h = grid(box, ww)[0].shape[0]; jobs = [(sat, t, box, ww) for t in T]; n = 4 if sat[0] == 'm' else workers or min(20, 3 * (os.cpu_count() or 4))
-        with ProcessPoolExecutor(n) as ex: got = dict(ex.map(frame, jobs))
+        ex = ProcessPoolExecutor(n); came, late = finish([ex.submit(frame, j) for j in jobs], PATIENCE); ex.shutdown(wait=False, cancel_futures=True); got = {**dict.fromkeys(T), **dict(f.result() for f in came)}
+        if late: log(f'  {name}: {sat} was too slow, {len(late)} pictures left out', flush=True)
         real = sum(v is not None for v in got.values()); log(f'  {name}: {sat}, {real} of {len(T)} pictures, {ww}x{h}, {time.time() - began:.0f} s', flush=True)
         if real >= len(T) * (.4 if sat in HOURLY else .8): break
     else: raise RuntimeError('no satellite had enough pictures')

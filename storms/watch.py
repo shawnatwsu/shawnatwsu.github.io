@@ -10,7 +10,8 @@ What counts as big, always by the same rules:
 Tracks, winds and pressures of cyclones are the US agencies' numbers in NOAA's IBTrACS. Positions newer than that come from GDACS, without a wind.
 
 Run: python watch.py <folder> [--since 2026-01-01] [--lows 2026-12-20] [--minutes 45] [--only name,name]
-<folder> ends up with storms.json and the clips. Whatever doesn't fit in the time is picked up by the next run."""
+<folder> ends up with storms.json and the clips. Whatever doesn't fit in the time is picked up by the next run.
+A storm whose clip fails is tried again on every run, and after three failures once a day, until it works."""
 import argparse, csv, datetime as D, io, json, math, os, pathlib, re, subprocess, time
 import clips, heat, twisters
 
@@ -184,7 +185,7 @@ def main():
     for find in (lambda: cyclones(at(o.since, 21), old), lambda: floods(at(o.since, 21)), lambda: deeplows(at(o.lows, 9), old), lambda: tornadoes(at(o.since, 200)), lambda: hot(at(o.since, 45))):
         try:
             for e in find():
-                k = str(e['id']); S[k] = {**e, **{q: v for q, v in S.get(k, {}).items() if q in ('clip', 'miss')}}
+                k = str(e['id']); S[k] = {**e, **{q: v for q, v in S.get(k, {}).items() if q in ('clip', 'miss', 'again')}}
         except Exception as x: bad += 1; print('  one source did not answer:', type(x).__name__, str(x)[:200])
     if bad == 5: raise SystemExit('nothing answered; the last list stays up')
     twin = {e['sid']: str(e['id']) for e in S.values() if e.get('sid') and str(e['id']) != e['sid']}  # one that GDACS picked up later keeps its clip
@@ -196,16 +197,18 @@ def main():
         if e.get('live') and NOW - e['b'] > (4.5 if e['kind'] == 'HW' else 1.5) * DAY: del e['live']  # temperature maps come out two or three days late
 
     def save(): J.write_text(json.dumps(dict(heat=have.get('heat'), made=D.datetime.now(UTC).isoformat()[:16] + 'Z', storms=sorted(S.values(), key=lambda e: e['a'])), separators=(',', ':')), 'utf8')
+    def tell(new):  # the workflow only publishes when something changed; said after every clip, so a run that is cut short still counts
+        if os.environ.get('GITHUB_OUTPUT'): open(os.environ['GITHUB_OUTPUT'], 'a').write('changed=' + ('true' if new else 'false') + '\n')
     save(); print(len(S), 'events,', sum(bool(e.get('live')) for e in S.values()), 'going on now')
     for e in sorted(S.values(), key=lambda e: (not e.get('live'), -(e.get('kt') or 0))):
         if o.only and e['name'].lower() not in o.only.lower().split(','): continue
         if e['kind'] in ('TO', 'HW'): continue  # shown without a satellite clip
         a, b = window(e); box, P = frame_box(e, a, b)
-        if not stale(e, a, b, box) or e.get('miss', 0) > 2: continue
+        if not stale(e, a, b, box) or NOW < e.get('again', 0): continue
         if time.time() - NOW > o.minutes * 60: print('out of time; the rest waits for the next run'); break
         name = re.sub(r'[^a-z0-9]+', '-', f"{e['name']}-{D.datetime.fromtimestamp(e['a'], UTC):%Y%m%d}".lower()); print(e['name'], say(a), 'to', say(b), box, flush=True)
-        try: e['clip'] = {**clips.clip(name, box, a, b, P, str(out)), 'f': name, 'v': int(NOW // 60)}; e.pop('miss', None); save()
-        except Exception as x: e['miss'] = e.get('miss', 0) + 1; print('  no clip:', type(x).__name__, str(x)[:200])
+        try: e['clip'] = {**clips.clip(name, box, a, b, P, str(out)), 'f': name, 'v': int(NOW // 60)}; e.pop('miss', None); e.pop('again', None); save(); tell(True)
+        except Exception as x: e['miss'] = e.get('miss', 0) + 1; e['again'] = int(NOW + (.9 * DAY if e['miss'] > 2 else 0)); print('  no clip:', type(x).__name__, str(x)[:200])
     keep = {e['clip']['f'] for e in S.values() if e.get('clip')}
     for f in out.glob('heat-*.png'):
         if f.stem not in {e.get('pic') for e in S.values()}: f.unlink()
@@ -216,7 +219,7 @@ def main():
         (out / (e['clip']['f'] + '.mp4')).unlink(missing_ok=True); e['clip']['small'] = True
     save(); print('done,', round(sum(f.stat().st_size for f in out.glob('*.mp4')) / 1e6), 'MB of clips,', round((time.time() - NOW) / 60, 1), 'minutes')
     same = lambda L: json.dumps(sorted(L, key=lambda e: str(e['id'])), sort_keys=True)
-    if os.environ.get('GITHUB_OUTPUT'): open(os.environ['GITHUB_OUTPUT'], 'a').write('changed=' + ('false' if same(before) == same(list(S.values())) else 'true') + '\n')
+    tell(same(before) != same(list(S.values()))); left = [e['name'] for e in S.values() if e['kind'] not in ('TO', 'HW') and not e.get('clip')]; print('every storm and flood has its clip' if not left else f'{len(left)} still without a clip: ' + ', '.join(left))
 
 
 if __name__ == '__main__': main()
