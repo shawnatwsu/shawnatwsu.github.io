@@ -25,6 +25,8 @@ jobs:
       - uses: actions/configure-pages@v5
       - run: npm ci
       - run: npm run build
+      # the storm watcher's clips, from their own branch
+      - run: if git fetch -q --depth 1 origin storm-clips; then mkdir -p dist/storm-train/clips && git archive FETCH_HEAD | tar x -C dist/storm-train/clips; fi
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

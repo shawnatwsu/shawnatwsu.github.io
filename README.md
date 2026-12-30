@@ -117,6 +117,25 @@ Checked against NOAA's published July 2024 average highs: Oregon 87.6 °F here a
 
 If the weather does not load, it says so and nothing plays.
 
+## The storm watcher
+
+`.github/workflows/storms.yml` runs `storms/watch.py` every six hours. It needs no keys and no server.
+
+| Step | What happens |
+| --- | --- |
+| Look | Cyclones GDACS rated Orange or Red, or that reached Category 4 (113 knots); every Atlantic hurricane, and Atlantic storms that crossed a coast at 34 knots or more; floods rated Red; and winter storms at 960 mb or lower on the West Coast's side of the Pacific (945 mb or lower elsewhere north of the tropics), found on GFS maps by `storms/lows.mjs` |
+| Tornadoes | `storms/twisters.py` reads the Weather Service's surveyed paths (Damage Assessment Toolkit, preliminary) for the last 200 days, because surveys get corrected. A day is listed with 30 or more tornadoes, an EF4 or EF5, three or more killed, or 20 or more injured. All paths of the year go in `twisters.json` |
+| Heat waves | `storms/heat.py` reads the Climate Prediction Center's daily maps of the high and how far it was above normal. It lists a week at least 6 °C above normal and 32 °C over an area the size of Alaska, or 4.5 °C above and 40 °C over an area the size of California, where at least 20 stations back it up. Each one becomes one small picture, `heat-….png`: red is degrees above normal, green the day's high, blue marks land |
+| Follow | Tracks, winds and pressures from NOAA's IBTrACS (provisional). Newer positions come from GDACS, without a wind |
+| Cut | `storms/clips.py` cuts the storm out of the satellite with the straightest view, one heat picture every half hour for up to five and a half days, and packs two small videos. Only the needed parts of each file are read and nothing raw is kept. A storm still going on is refreshed about twice a day |
+| Publish | The newest set replaces the old one on the `storm-clips` branch, and `pages.yml` puts it on the site |
+
+Satellites: Himawari-9 (Japan Meteorological Agency), GOES-18 and GOES-19 (NOAA), GK2A (Korea Meteorological Administration), and Meteosat over Africa and nearby, once an hour. Meteosat's hourly pictures are free to share under CC BY 4.0 ([EUMETSAT Data Policy, January 2026](https://www-cdn.eumetsat.int/files/2026-01/45173%20-%20Data_Policy.pdf), articles 4 to 6): contains modified EUMETSAT Meteosat data 2026. They come as grays, turned into temperatures with a table found by laying them over NOAA's worldwide mosaic (GMGSI).
+
+The clips together stay under 450 MB. Past that, the oldest storms keep only their small clip. GitHub can switch off scheduled runs in a repository that has been quiet for 60 days. It sends an email first, and one click on the Actions page turns them back on.
+
+To try it on a computer: `pip install numpy scipy h5py pillow urllib3 certifi`, have `ffmpeg` and Node, then `python storms/watch.py public/storm-train/clips --only champi`.
+
 ## Working on it
 
 Needs Node 22.
@@ -149,4 +168,4 @@ To add a project, add an entry to `src/home/hub.js`, put a small picture in `pub
 - **Map lines.** `lines.js` holds thin state lines and one full outline for every country, built from US Census Bureau and Natural Earth files. Coasts outside the US are listed as pieces of the land in `world.js`, so the line sits on the drawn coast.
 - **World.** NOAA's hourly worldwide infrared picture (GMGSI, from nowCOAST) becomes 3D clouds in `earth.js`. The map server stretches each picture, so the page asks it for NOAA's own value at seven points and undoes the stretch. Eight hours at three sizes then agreed with each other. Brightness becomes temperature with NOAA's formula, and temperature becomes height with the GFS model's air. Against NOAA's own GOES-18 cloud heights at 17, 20 and 22 UTC on 29 December 2026: tops at 2 to 4 km were 0.3 km low in the middle case, 4 to 7 km 1.4 km low, 7 to 10 km 2.2 km low, above 10 km 4.3 to 4.5 km low. 45 to 49% of clouds below 2 km show, and 10 to 12% of clear spots show some cloud.
 - **Disasters.** Cyclones, floods, wildfires and droughts with their alert levels come from GDACS. Its alerts are automatic and don't replace official warnings.
-- **Storm diary.** `diary.json` holds the 2026 cyclones and floods GDACS rated Red, with cyclone tracks from NOAA's IBTrACS (provisional), and one Pacific storm followed on GFS maps. New Red events are read from GDACS when the page opens. Replays use the GFS maps in NOAA's public archive.
+- **Biggest storms.** The list and the satellite clips are made by the storm watcher (below). The page reads `clips/storms.json`, and `diary.json` if that is missing. A storm's clip is fetched only when someone taps the storm: about 4 MB on a computer, 1 to 2 MB on a phone. `storm.js` turns each video picture into cloud height, cover and slope on the graphics card and draws 3D clouds from it. Height is an estimate: 6.5 °C per kilometer, counted from 271 + 29 cos² (latitude) kelvin, a usual sea temperature. A cyclone can also be seen on real daily pictures from the NOAA-20 satellite (NOAA-21 where one is missing), read from NASA GIBS, each placed at the pass time of about 1:30 PM local time and moved along the track in between. The pressure map and wind trails use the GFS maps in NOAA's public archive. New Red events since the last list are read from GDACS when the page opens.

@@ -1,0 +1,45 @@
+# Every six hours: look for big storms, heat waves and US tornado days, make or refresh their satellite clips, and put them on the site.
+# The clips live on their own branch, storm-clips, which only ever holds the newest set, so this repository stays small.
+# To stop it: Actions, Storm watch, the "..." menu, Disable workflow. The page keeps the clips it has.
+name: Storm watch
+on:
+  schedule:
+    - cron: '25 5,11,17,23 * * *'
+  push: # also once when its own code changes
+    branches: [main]
+    paths: ['storms/**', '.github/workflows/storms.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: storm-watch
+  cancel-in-progress: false
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -q numpy scipy h5py pillow urllib3 certifi && sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - name: Get the clips made so far
+        run: |
+          if git fetch -q --depth 1 origin storm-clips; then git worktree add -q --detach clips FETCH_HEAD
+          else git worktree add -q --detach --no-checkout clips && git -C clips read-tree --empty; fi
+      - name: Look for storms
+        id: look
+        run: python -u storms/watch.py clips --minutes 45
+      - name: Keep the newest set
+        if: steps.look.outputs.changed == 'true'
+        run: |
+          cd clips && git add -A
+          new=$(git -c user.name=storm-watch -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit-tree "$(git write-tree)" -m "Storm clips, $(date -u +%FT%H:%MZ)")
+          git push -q --force origin "$new:refs/heads/storm-clips"
+      - name: Put it on the site
+        if: steps.look.outputs.changed == 'true'
+        run: gh workflow run pages.yml --ref main
+        env:
+          GH_TOKEN: ${{ github.token }}
