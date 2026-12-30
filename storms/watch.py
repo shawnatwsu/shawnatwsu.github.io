@@ -6,6 +6,8 @@ What counts as big, always by the same rules:
   floods     every flood GDACS rated Red
   tornadoes  days in the United States with 30 or more surveyed tornadoes, one rated EF4 or EF5, three or more people killed, or 20 or more injured (twisters.py)
   heat       a week with highs far above normal over an area at least the size of Alaska, or California where it reached 104 F (heat.py)
+  ocean      the El Nino region of the Pacific and the rest of the sea, week by week, and the forecast (ocean.py)
+  history    a few storms of earlier years, picked by hand (history.py)
   deep lows  storms outside the tropics at 960 mb or lower on the West Coast's side of the Pacific, 945 mb or lower elsewhere north of the tropics (lows.mjs)
 Tracks, winds and pressures of cyclones are the US agencies' numbers in NOAA's IBTrACS. Positions newer than that come from GDACS, without a wind.
 
@@ -13,7 +15,7 @@ Run: python watch.py <folder> [--since 2026-01-01] [--lows 2026-12-20] [--minute
 <folder> ends up with storms.json and the clips. Whatever doesn't fit in the time is picked up by the next run.
 A storm whose clip fails is tried again on every run, and after three failures once a day, until it works."""
 import argparse, csv, datetime as D, io, json, math, os, pathlib, re, subprocess, time
-import clips, heat, twisters
+import clips, heat, ocean, twisters
 
 HERE = pathlib.Path(__file__).resolve().parent; DAY = 86400; UTC = D.timezone.utc; NOW = time.time(); LIMIT = 450e6
 IB = 'https://www.ncei.noaa.gov/data/international-best-track-archive-for-climate-stewardship-ibtracs/v04r01/access/csv/ibtracs.last3years.list.v04r01.csv'
@@ -171,12 +173,13 @@ def stale(e, a, b, box):
 
 
 def main():
+    import history  # reads this file too, so not at the top
     ap = argparse.ArgumentParser(); ap.add_argument('folder'); ap.add_argument('--since'); ap.add_argument('--lows'); ap.add_argument('--minutes', type=float, default=45); ap.add_argument('--only', default=''); o = ap.parse_args()
-    out = pathlib.Path(o.folder); out.mkdir(parents=True, exist_ok=True); J = out / 'storms.json'; have = json.loads(J.read_text('utf8')) if J.exists() else {}; old = have.get('storms', []); at = lambda s, d: utc(s) if s else NOW - d * DAY
-    before = json.loads(json.dumps(old)); S = {str(e['id']): e for e in old}; bad = 0
+    out = pathlib.Path(o.folder); out.mkdir(parents=True, exist_ok=True); J = out / 'storms.json'; have = json.loads(J.read_text('utf8')) if J.exists() else {}; every = have.get('storms', []); old = [e for e in every if not e.get('past')]; at = lambda s, d: utc(s) if s else NOW - d * DAY
+    before = json.loads(json.dumps(every)); S = {str(e['id']): e for e in every}; bad = 0
     def tornadoes(since):  # surveys get corrected, so the days read again replace the old ones
         new = twisters.outbreaks(out, since)
-        for k in [k for k, e in S.items() if e['kind'] == 'TO' and (e.get('year') or e['a'] >= since // DAY * DAY)]: del S[k]
+        for k in [k for k, e in S.items() if e['kind'] == 'TO' and not e.get('past') and (e.get('year') or e['a'] >= since // DAY * DAY)]: del S[k]
         return new
 
     def hot(since):
@@ -188,6 +191,9 @@ def main():
                 k = str(e['id']); S[k] = {**e, **{q: v for q, v in S.get(k, {}).items() if q in ('clip', 'miss', 'again')}}
         except Exception as x: bad += 1; print('  one source did not answer:', type(x).__name__, str(x)[:200])
     if bad == 5: raise SystemExit('nothing answered; the last list stays up')
+    history.merge(S, out); sea_new = False
+    try: sea_new = ocean.make(out)
+    except Exception as x: print('  no new ocean maps:', type(x).__name__, str(x)[:200])
     twin = {e['sid']: str(e['id']) for e in S.values() if e.get('sid') and str(e['id']) != e['sid']}  # one that GDACS picked up later keeps its clip
     for sid, k in twin.items():
         if sid in S:
@@ -199,8 +205,8 @@ def main():
     def save(): J.write_text(json.dumps(dict(heat=have.get('heat'), made=D.datetime.now(UTC).isoformat()[:16] + 'Z', storms=sorted(S.values(), key=lambda e: e['a'])), separators=(',', ':')), 'utf8')
     def tell(new):  # the workflow only publishes when something changed; said after every clip, so a run that is cut short still counts
         if os.environ.get('GITHUB_OUTPUT'): open(os.environ['GITHUB_OUTPUT'], 'a').write('changed=' + ('true' if new else 'false') + '\n')
-    save(); print(len(S), 'events,', sum(bool(e.get('live')) for e in S.values()), 'going on now')
-    for e in sorted(S.values(), key=lambda e: (not e.get('live'), -(e.get('kt') or 0))):
+    save(); tell(sea_new); print(len(S), 'events,', sum(bool(e.get('live')) for e in S.values()), 'going on now')
+    for e in sorted(S.values(), key=lambda e: (not e.get('live'), bool(e.get('past')), -(e.get('kt') or 0))):
         if o.only and e['name'].lower() not in o.only.lower().split(','): continue
         if e['kind'] in ('TO', 'HW'): continue  # shown without a satellite clip
         a, b = window(e); box, P = frame_box(e, a, b)
@@ -214,12 +220,12 @@ def main():
         if f.stem not in {e.get('pic') for e in S.values()}: f.unlink()
     for f in out.glob('*.mp4'):  # clips nobody points to any more
         if re.sub(r'(-s)?\.mp4$', '', f.name) not in keep: f.unlink()
-    for e in sorted((e for e in S.values() if e.get('clip')), key=lambda e: e['a']):  # the free host has room for about a gigabyte; the oldest storms then keep only their small clip
+    for e in sorted((e for e in S.values() if e.get('clip')), key=lambda e: (bool(e.get('past')), e['a'])):  # the free host has room for about a gigabyte; the oldest storms of the list then keep only their small clip, the ones that made history last
         if sum(f.stat().st_size for f in out.glob('*.mp4')) < LIMIT: break
         (out / (e['clip']['f'] + '.mp4')).unlink(missing_ok=True); e['clip']['small'] = True
     save(); print('done,', round(sum(f.stat().st_size for f in out.glob('*.mp4')) / 1e6), 'MB of clips,', round((time.time() - NOW) / 60, 1), 'minutes')
     same = lambda L: json.dumps(sorted(L, key=lambda e: str(e['id'])), sort_keys=True)
-    tell(same(before) != same(list(S.values()))); left = [e['name'] for e in S.values() if e['kind'] not in ('TO', 'HW') and not e.get('clip')]; print('every storm and flood has its clip' if not left else f'{len(left)} still without a clip: ' + ', '.join(left))
+    tell(sea_new or same(before) != same(list(S.values()))); left = [e['name'] for e in S.values() if e['kind'] not in ('TO', 'HW') and not e.get('clip')]; print('every storm and flood has its clip' if not left else f'{len(left)} still without a clip: ' + ', '.join(left))
 
 
 if __name__ == '__main__': main()

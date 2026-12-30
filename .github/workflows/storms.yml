@@ -39,8 +39,13 @@ jobs:
           cd clips && git add -A
           new=$(git -c user.name=storm-watch -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit-tree "$(git write-tree)" -m "Storm clips, $(date -u +%FT%H:%MZ)")
           git push -q --force origin "$new:refs/heads/storm-clips"
-      - name: Put it on the site
-        if: ${{ !cancelled() && steps.look.outputs.changed == 'true' }}
-        run: gh workflow run pages.yml --ref main
+      - name: Put it on the site # also when nothing is new but the site still shows an older set, because the last publishing failed
+        if: ${{ !cancelled() }}
+        run: |
+          made() { python -c "import json,sys; print(json.load(sys.stdin)['made'])" 2>/dev/null || echo none; }
+          git fetch -q --depth 1 origin storm-clips && here=$(git show FETCH_HEAD:storms.json | made)
+          site=$(curl -sf "https://shawnatwsu.github.io/storm-train/clips/storms.json?$GITHUB_RUN_ID" | made)
+          echo "newest set $here, on the site $site"
+          if [ "$here" != "$site" ]; then gh workflow run pages.yml --ref main; fi
         env:
           GH_TOKEN: ${{ github.token }}

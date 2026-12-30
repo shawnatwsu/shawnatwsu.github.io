@@ -14,7 +14,7 @@ const slim = projects.map(({ links, data, say, when, from, ...p }) => p);
 <main>
 <section id="say"><h1>Having fun with weather, climate and maps</h1><p id="lead">Some of this was my thesis at WSU, some I did with NOAA, and some I made just because I enjoy it. Give the globe a spin, or <button type="button" id="luck">surprise me</button>.</p>
 <div class="seg" role="group" aria-label="Show"><button type="button" data-group="" aria-pressed="true">All</button>{Object.entries(groups).map(([k, n]) => <button type="button" data-group={k} aria-pressed="false"><i class={k}></i>{n}</button>)}</div></section>
-<section id="projects" aria-label="Projects" tabindex="-1"><button type="button" class="go back" aria-label="Earlier in the list" hidden>←</button><ul id="strip">
+<section id="projects" aria-label="Projects" tabindex="-1"><button type="button" class="go back" aria-label="Earlier in the list" hidden>←</button><button type="button" id="north" title="Back to where the globe started" aria-label="Recenter the globe"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="12" cy="12" r="10.6" fill="none" stroke="currentColor" stroke-opacity=".5" stroke-width="1.4"/><path d="M12 3.6 15 12H9z" fill="#ff6b4a"/><path d="M12 20.4 9 12h6z" fill="currentColor"/></svg><span>Recenter</span></button><ul id="strip">
 {projects.map(p => <li data-id={p.id} data-group={p.group}><a class="tile" href={p.links[0][1]}><img src={`/media/hub/${p.id}.webp`} alt="" width="168" height="92" decoding="async"/><span><i class={p.group}></i>{p.short || p.name}</span></a>
 <article class="card" aria-label={p.name}><a class="pic" href={p.links[0][1]} tabindex="-1"><img src={`/media/hub/${p.id}.webp`} alt={`Picture from ${p.name}`} loading="lazy"/></a><div class="words"><p class="meta"><i class={p.group}></i>{groups[p.group]}, {p.when}{p.from && <b>{p.from}</b>}</p><h2>{p.name}</h2><p>{p.say}</p><p class="links">{p.links.map(([l, h], i) => <a class={i ? 'more' : 'main'} href={h}>{l}</a>)}</p>{p.data && <p class="data">Data: {p.data}</p>}</div></article></li>)}
 </ul><button type="button" class="go on" aria-label="Later in the list">→</button></section>
@@ -27,8 +27,10 @@ const slim = projects.map(({ links, data, say, when, from, ...p }) => p);
 <dt>The rest of the world</dt><dd id="s-yest">Yesterday's picture from the NOAA-20 satellite, through <a href="https://nasa-gibs.github.io/gibs-api-docs/">NASA GIBS</a>. Where it has no picture, NASA's Blue Marble, a cloud-free map that is not from today.</dd>
 <dt>Night</dt><dd>City lights are NASA's Black Marble, from 2016. The line between day and night is worked out from the time on your device. The night side is dimmed so it stands out.</dd>
 <dt>Earthquakes and fires</dt><dd><a href="https://earthquake.usgs.gov/earthquakes/feed/">USGS</a>, magnitude 2.5 and up, the last 24 hours. <a href="https://eonet.gsfc.nasa.gov/">NASA EONET</a>, wildfires still open from the last 20 days. They show when you pick NEXUS or WildfireIQ.</dd>
+<dt>Where the globe starts</dt><dd>Over your part of the world, going by the time zone set on your device. No address, no IP address, and it isn't sent anywhere.</dd>
 <dt>Borders</dt><dd><a href="https://www.census.gov/geographies/mapping-files/time-series/geo/cartographic-boundary.html">US Census Bureau</a> and <a href="https://github.com/nvkelso/natural-earth-vector">Natural Earth</a>.</dd></dl>
 <p>The data behind each project, and how this page works, are written up <a href="https://github.com/shawnatwsu/shawnatwsu.github.io#readme">on GitHub</a>.</p><p>This is a personal site, made for fun. It is not run or endorsed by any of these agencies.</p></dialog>
 <script type="application/json" id="hub" set:html={JSON.stringify(slim)}></script>
+<script is:inline src="/storm-train/zones.js"></script>
 <script>import '../home/main.js';</script>
 </body></html>

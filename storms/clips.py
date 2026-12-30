@@ -24,7 +24,9 @@ UTC = D.timezone.utc
 RAD = math.pi / 180
 SATS = {  # name on the page, longitude, which way the mirror sweeps
     'm9': ('Meteosat-9', 45.5, 'y'), 'm0': ('Meteosat', 0.0, 'y'),
-    'h9': ('Himawari-9', 140.7, 'y'), 'k2': ('GK2A', 128.2, 'y'), 'g18': ('GOES-18', -137.0, 'x'), 'g19': ('GOES-19', -75.2, 'x')}
+    'h9': ('Himawari-9', 140.7, 'y'), 'k2': ('GK2A', 128.2, 'y'), 'g18': ('GOES-18', -137.0, 'x'), 'g19': ('GOES-19', -75.2, 'x'),
+    'h8': ('Himawari-8', 140.7, 'y'), 'g17': ('GOES-17', -137.2, 'x'), 'g16': ('GOES-16', -75.2, 'x')}
+DUTY = {'h8': (0, 1670889600), 'h9': (1670889600, 9e9), 'g16': (1513555200, 1743984000), 'g19': (1743984000, 9e9), 'g17': (1549929600, 1672790400), 'g18': (1672790400, 9e9)}  # when each one was the main satellite of its place
 HOURLY = ('m9', 'm0', 'world')
 GRAY = [0, 12.5, 20.4, 32.4, 43.4, 56.8, 93.6, 104.7, 115.6, 192.4, 202, 214.1, 226, 238, 251.8, 255]
 HEAT = [301, 296.8, 294.5, 289.2, 285.6, 281.7, 270.1, 266.5, 262.2, 235.6, 231.5, 225.9, 219.9, 213, 200, 197]
@@ -117,8 +119,8 @@ def grid(box, w):
     return np.meshgrid(x0 + (np.arange(w) + .5) * (x1 - x0) / w, y1 - (np.arange(h) + .5) * (y1 - y0) / h)
 
 
-SPAN = {'h9': 5500, 'k2': 5500, 'g18': 5424, 'g19': 5424}
-SCALE = {'h9': 55.88799029559623e-6, 'k2': 56e-6, 'g18': 56e-6, 'g19': 56e-6}
+SPAN = {'h9': 5500, 'h8': 5500, 'k2': 5500, 'g16': 5424, 'g17': 5424, 'g18': 5424, 'g19': 5424}
+SCALE = {'h9': 55.88799029559623e-6, 'h8': 55.88799029559623e-6, 'k2': 56e-6, 'g16': 56e-6, 'g17': 56e-6, 'g18': 56e-6, 'g19': 56e-6}
 _map = {}
 
 
@@ -143,8 +145,9 @@ def tile(r, c):
     return sum(CORNER[:r]) + c - o + 1 if o <= c < o + n else None
 
 
-def himawari(t, q):
-    d = D.datetime.fromtimestamp(t, UTC); L = listing('noaa-himawari9', d.strftime('AHI-L2-FLDK-ISatSS/%Y/%m/%d/%H%M/OR_HFD-020-B12-M1C13-T'))
+def himawari(t, q, sat):
+    home = f'noaa-himawari{sat[1]}'
+    d = D.datetime.fromtimestamp(t, UTC); L = listing(home, d.strftime('AHI-L2-FLDK-ISatSS/%Y/%m/%d/%H%M/OR_HFD-020-B12-M1C13-T'))
     K = {int(re.search(r'-T(\d+)_', k)[1]): k for k, _ in L}
     if len(K) < 80: return None
     r0, r1, c0, c1 = q; out = np.full((r1 - r0, c1 - c0), np.nan, 'f4')
@@ -152,7 +155,7 @@ def himawari(t, q):
     def one(a):
         r, c = a; n = tile(r, c)
         if n is None or n not in K: return
-        b = web('https://noaa-himawari9.s3.amazonaws.com/' + K[n]); return r, c, b
+        b = web(f'https://{home}.s3.amazonaws.com/' + K[n]); return r, c, b
     with ThreadPoolExecutor(10) as ex: T = list(ex.map(one, [(r, c) for r in range(r0 // 550, (r1 - 1) // 550 + 1) for c in range(c0 // 550, (c1 - 1) // 550 + 1)]))
     for z in T:
         if not z or not z[2]: continue
@@ -213,7 +216,7 @@ def frame(job):
         if sat == 'world': T = mosaic(t, box, w)
         elif sat in ('m9', 'm0'): T = meteosat(t, box, w, sat)
         else:
-            r, c, see, q = place(sat, box, w); a = himawari(t, q) if sat == 'h9' else gk2a(t, q) if sat == 'k2' else goes(t, q, sat)
+            r, c, see, q = place(sat, box, w); a = himawari(t, q, sat) if sat[0] == 'h' else gk2a(t, q) if sat == 'k2' else goes(t, q, sat)
             if a is None: return t, None
             bad = ~np.isfinite(a); a = gaussian_filter(np.where(bad, 300, a), .55); T = np.where(see, map_coordinates(a, [r - q[0], c - q[2]], order=1, mode='nearest'), 300)
             if bad.mean() > .5 and see.mean() > .9: return t, None
@@ -223,10 +226,10 @@ def frame(job):
         print('  no picture', D.datetime.fromtimestamp(t, UTC).strftime('%d %H:%M'), type(e).__name__, str(e)[:90], flush=True); return t, None
 
 
-def choose(pts):
+def choose(pts, t=None):
     """The satellite that looks at the storm most from above. Past 70 degrees the view is too slanted to be useful."""
     worst = {s: max(angle(la, lo, s) for la, lo in pts) for s in SATS}; mean = {s: sum(angle(la, lo, s) for la, lo in pts) / len(pts) for s in SATS}
-    good = [s for s in SATS if worst[s] < 70 and mean[s] < 65]  # Meteosat is coarser and once an hour, and the Korean files are four times as heavy as Himawari's, so those two only go first when their view is clearly better
+    t = t or time.time(); up = [s for s in SATS if DUTY.get(s, (0, 9e9))[0] <= t < DUTY.get(s, (0, 9e9))[1]]; good = [s for s in up if worst[s] < 70 and mean[s] < 65]  # Meteosat is coarser and once an hour, and the Korean files are four times as heavy as Himawari's, so those two only go first when their view is clearly better
     return sorted(good, key=lambda s: mean[s] + {'m': 25, 'k': 8}.get(s[0], 0)) + ['world']
 
 
@@ -244,7 +247,7 @@ def pack(frames, w, h, out, size, crf):
 def clip(name, box, t0, t1, pts, folder, workers=None, sats=None, wide=1280, log=print):
     """Makes <folder>/<name>.mp4 and <name>-s.mp4. Returns what the page has to know about them."""
     t0, t1 = math.ceil(t0 / STEP) * STEP, math.floor(t1 / STEP) * STEP; T = list(range(t0, t1 + 1, STEP)); w = min(wide, round((box[2] - box[0]) / .03 / 16) * 16); began = time.time()
-    for sat in sats or choose(pts):
+    for sat in sats or choose(pts, (t0 + t1) / 2):
         ww = min(w, round((box[2] - box[0]) / .05 / 16) * 16) if sat in HOURLY else w; h = grid(box, ww)[0].shape[0]; jobs = [(sat, t, box, ww) for t in T]; n = 4 if sat[0] == 'm' else workers or min(20, 3 * (os.cpu_count() or 4))
         ex = ProcessPoolExecutor(n); came, late = finish([ex.submit(frame, j) for j in jobs], PATIENCE); ex.shutdown(wait=False, cancel_futures=True); got = {**dict.fromkeys(T), **dict(f.result() for f in came)}
         if late: log(f'  {name}: {sat} was too slow, {len(late)} pictures left out', flush=True)

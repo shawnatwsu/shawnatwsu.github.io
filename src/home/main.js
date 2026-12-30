@@ -11,8 +11,10 @@ for (const d of document.querySelectorAll('dialog')) d.addEventListener('click',
 try { earth = createEarth($('gl'), { calm, small: small(), saver: !!navigator.connection?.saveData }); } catch { root.classList.add('flat'); $('lead').textContent = 'Pick a project to open it.'; }
 
 /* ---------- where the globe sits beside the words ---------- */
-const home = () => { const s = small(), tall = innerHeight > innerWidth; return s ? tall ? [-103, 39, 4.5, 0, .02] : [-103, 38, 3.2, .12, .1] : [-101, 33, 3.1, .10, .10]; };
-const shift = () => { const s = small(), tall = innerHeight > innerWidth; return s ? tall ? [0, -.21] : [-.16, 0] : [-.04, -.04]; };
+const rad = Math.PI / 180, place = window.WHERE?.(), away = place && Math.acos(Math.sin(place.lat * rad) * Math.sin(38 * rad) + Math.cos(place.lat * rad) * Math.cos(38 * rad) * Math.cos((place.lon + 101) * rad)) > 40 * rad; /* from the device's time zone only; North America keeps the view with all the pins */
+const home = () => { const v = seat(); if (away) { v[0] = place.lon; v[1] = Math.max(-45, Math.min(50, place.lat * .85)); } return v; };
+const seat = () => { const s = small(), tall = innerHeight > innerWidth; return s ? tall ? [-103, 39, 4.5, 0, .02] : [-103, 38, 3.2, .12, .1] : [-101, 33, 3.1, .10, .10]; };
+const shift = () => { const s = small(), tall = innerHeight > innerWidth; if (s && tall) { const p = $('panel'), y = p.hidden ? innerHeight * .58 : p.getBoundingClientRect().top; return [0, ((56 + y) / 2 - innerHeight / 2) / innerHeight]; } return s ? [-.16, 0] : [-.04, -.04]; };
 const back = ms => { const [a, b, d, x, y] = home(); earth?.fly(a, b, d, x, y, ms); };
 
 /* ---------- pins ---------- */
@@ -20,7 +22,7 @@ const pins = earth ? all.filter(p => p.pin).map(p => { const b = document.create
 const measure = () => pins.forEach(q => { q.w = q.b.firstChild.offsetWidth; });
 document.fonts?.ready.then(measure); measure();
 let solid = [], alone = false, notes = [];
-const blocks = () => { solid = ['say', 'projects', 'panel'].map(i => $(i)).filter(e => !e.hidden && getComputedStyle(e).visibility !== 'hidden').map(e => { const r = e.getBoundingClientRect(); return [r.left - 6, r.top - 6, r.right + 6, r.bottom + 6]; }); solid.push([0, 0, innerWidth, small() ? 52 : 60]); };
+const blocks = () => { solid = ['say', 'projects', 'panel', 'north'].map(i => $(i)).filter(e => !e.hidden && getComputedStyle(e).visibility !== 'hidden').map(e => { const r = e.getBoundingClientRect(); return [r.left - 6, r.top - 6, r.right + 6, r.bottom + 6]; }); solid.push([0, 0, innerWidth, small() ? 52 : 60]); };
 const hits = (a, L) => L.some(b => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1]);
 function draw() {
   for (const n of notes) { const s = earth.project(n.lon, n.lat); n.e.classList.toggle('on', s.seen && !hits([s.x - 8, s.y - 8, s.x + 8, s.y + 8], solid)); n.e.style.transform = `translate(${s.x.toFixed(1)}px,${(s.y + 11).toFixed(1)}px) translateX(-50%)`; }
@@ -65,7 +67,7 @@ function filter(g, keep) { group = g; for (const b of document.querySelectorAll(
 for (const b of document.querySelectorAll('button[data-group]')) b.addEventListener('click', () => filter(b.dataset.group));
 for (const [id, l] of items) { const a = l.querySelector('.tile'); a.addEventListener('click', e => { if (!earth || e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); pick(id === picked ? null : id); }); }
 let last = null; $('luck').addEventListener('click', () => { const L = shown().filter(p => p.id !== last), p = L[Math.floor(Math.random() * L.length)]; last = p.id; pick(p.id); });
-$('close').addEventListener('click', () => pick(null)); $('prev').addEventListener('click', () => step(-1)); $('next').addEventListener('click', () => step(1));
+$('close').addEventListener('click', () => pick(null)); $('north').addEventListener('click', () => back()); $('prev').addEventListener('click', () => step(-1)); $('next').addEventListener('click', () => step(1));
 $('gl').addEventListener('tap', () => { if (picked) pick(null); });
 addEventListener('keydown', e => { if (!earth || document.querySelector('dialog[open]') || e.ctrlKey || e.altKey || e.metaKey) return; if (e.key === 'Escape' && picked) pick(null); else if (picked && e.key === 'ArrowRight') step(1); else if (picked && e.key === 'ArrowLeft') step(-1); });
 

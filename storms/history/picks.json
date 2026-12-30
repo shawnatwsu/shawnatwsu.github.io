@@ -1,0 +1,98 @@
+[
+ {
+  "id": "super-outbreak-2011",
+  "kind": "TO",
+  "name": "2011 Super Outbreak",
+  "from": "2011-04-27T12:00",
+  "to": "2011-04-28T12:00",
+  "why": "The deadliest day of tornadoes in the United States since 1925.",
+  "src": "https://www.weather.gov/mob/2011_April27_Tornado",
+  "box": [
+   -91.5,
+   31.2,
+   -82,
+   37.2
+  ]
+ },
+ {
+  "id": "goni-2020",
+  "kind": "TC",
+  "name": "Goni",
+  "day": "2020-10-31",
+  "land": [
+   "Philippines",
+   "Vietnam"
+  ],
+  "why": "The strongest storm of 2020. It hit the Philippines with winds of 195 mph.",
+  "src": "https://science.nasa.gov/earth/earth-observatory/devastating-storm-hits-the-philippines-147476/"
+ },
+ {
+  "id": "northwest-heat-2021",
+  "kind": "HW",
+  "name": "Pacific Northwest",
+  "day": "2021-06-30",
+  "near": [
+   49.5,
+   -119.5
+  ],
+  "why": "Lytton, British Columbia, reached 121 °F on June 29, the highest temperature Canada had ever measured.",
+  "src": "https://wmo.int/node/14013",
+  "late": 4,
+  "title": "Pacific Northwest heat wave"
+ },
+ {
+  "id": "bomb-cyclone-2021",
+  "kind": "LOW",
+  "name": "Northwest bomb cyclone",
+  "day": "2021-10-24T18:00",
+  "from": "2021-10-21T00:00",
+  "to": "2021-10-27T00:00",
+  "why": "A NOAA buoy about 330 miles off Washington measured 942.5 mb as it passed.",
+  "src": "https://www.ndbc.noaa.gov/station_history.php?station=46005"
+ },
+ {
+  "id": "december-tornadoes-2021",
+  "kind": "TO",
+  "name": "December 2021 outbreak",
+  "from": "2021-12-10T18:00",
+  "to": "2021-12-11T18:00",
+  "why": "One long tornado crossed western Kentucky and left the town of Mayfield nearly destroyed.",
+  "src": "https://www.weather.gov/pah/December-10th-11th-2021-Tornado"
+ },
+ {
+  "id": "otis-2023",
+  "kind": "TC",
+  "name": "Otis",
+  "day": "2023-10-24",
+  "land": [
+   "Mexico"
+  ],
+  "why": "It grew from a tropical storm to a category 5 hurricane in a day, then hit Acapulco.",
+  "src": "https://www.nhc.noaa.gov/data/tcr/EP182023_Otis.pdf"
+ },
+ {
+  "id": "helene-2024",
+  "kind": "TC",
+  "name": "Helene",
+  "day": "2024-09-26",
+  "land": [
+   "United States"
+  ],
+  "why": "The deadliest hurricane in the lower 48 states since Katrina in 2005.",
+  "src": "https://www.nhc.noaa.gov/data/tcr/AL092024_Helene.pdf"
+ },
+ {
+  "id": "melissa-2025",
+  "kind": "TC",
+  "name": "Melissa",
+  "day": "2025-10-28",
+  "land": [
+   "Jamaica",
+   "Cuba",
+   "Haiti",
+   "Bahamas"
+  ],
+  "why": "The strongest hurricane on record to hit Jamaica, and by wind tied for the strongest landfall anywhere in the Atlantic.",
+  "src": "https://www.nhc.noaa.gov/data/tcr/AL132025_Melissa.pdf"
+ }
+]
