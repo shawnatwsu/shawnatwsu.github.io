@@ -5,6 +5,8 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, small = () 
 let earth = null, picked = null, group = '', feed = {};
 
 /* ---------- windows ---------- */
+const movie = $('movie'), reel = movie.querySelector('video'); for (const a of document.querySelectorAll('.film')) a.addEventListener('click', e => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); movie.showModal(); reel.play().catch(() => { }); }); /* plays right here, without loading Storm Train first */
+movie.addEventListener('close', () => reel.pause()); movie.querySelector('.shut').addEventListener('click', () => movie.close());
 for (const b of document.querySelectorAll('[data-open]')) b.addEventListener('click', () => $(b.dataset.open).showModal());
 for (const d of document.querySelectorAll('dialog')) d.addEventListener('click', e => { if (e.target === d) d.close(); });
 

@@ -101,10 +101,10 @@ dialog h2{font-size:27px;padding:22px 56px 2px 0}dialog h3{font-size:16px;font-w
 #year{width:min(1180px,calc(100vw - 24px));max-height:none;padding:0;overflow:hidden}#year video{display:block;width:100%;aspect-ratio:16/9;background:#030506}#year p{padding:12px 18px 14px;font-size:14.5px;color:var(--soft)}#year button{position:absolute;z-index:1;right:10px;top:10px;width:44px;height:44px;border-radius:50%;background:#030506c9;font-size:24px;line-height:1}
 /* week by week: the train rolls along the bottom, or above the buttons on a phone */
 .who{display:flex;gap:14px;white-space:nowrap}.who span{color:#ffc98a;font-weight:600}
-@media(min-width:761px){#ride{position:fixed;z-index:3;left:0;right:0;bottom:10px}.rolling{--foot:calc(152px*var(--k) + 14px)}body.rolling:not(.timed) #north{bottom:calc(var(--foot) + 12px)}.rolling #credit{bottom:calc(var(--foot) + 14px)}}
-@media(min-width:761px) and (max-height:860px){:root{--k:.84}}@media(min-width:761px) and (max-height:735px){:root{--k:.76}}@media(min-width:761px) and (max-height:500px){:root{--k:.6}.rolling #body,.rolling #src{display:none}}
+@media(min-width:761px){:root{--k:1.25}#ride{position:fixed;z-index:3;left:0;right:0;bottom:10px}.rolling{--foot:calc(95px*var(--k) + 16px)}body.rolling:not(.timed) #north{bottom:calc(var(--foot) + 12px)}.rolling #credit{bottom:calc(var(--foot) + 14px)}}
+@media(min-width:761px) and (max-height:860px){:root{--k:1.1}}@media(min-width:761px) and (max-height:735px){:root{--k:1}}@media(min-width:761px) and (max-height:500px){:root{--k:.9}.rolling #body,.rolling #src{display:none}}
 @media(max-width:1180px){.who span{display:none}}
-@media(max-width:760px){:root{--k:.74}#ride{margin:0 -16px 8px}.open #ride{display:none}}
+@media(max-width:760px){:root{--k:1}#ride{margin:0 -16px 8px}.open #ride{display:none}}
 @media(max-width:760px) and (max-height:480px){#ride{display:none}}
 #body .week li button{gap:11px;line-height:1.35}#body .week small{display:block;margin-top:2px;font-weight:400;font-size:13.5px;line-height:1.4;color:var(--soft)}#body .note{color:var(--ink);font-size:15.5px}
 @media(prefers-reduced-motion:reduce){.m{transition:none}}
