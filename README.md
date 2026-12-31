@@ -14,7 +14,7 @@ It is not run or endorsed by NOAA, NASA, USGS or any other agency named here. No
 | `/#work` | The other half: 16 projects as pictures circling the Earth. Spin the ring, or go straight to one with its name, such as `/#apples` |
 | `/storm-train/` | Storm Train, a live globe of the planet's clouds, storms, atmospheric rivers, temperature, wind, rivers, mountain snow and alerts |
 | `/storm-train/#week` | The week around the world: that week's events on the globe and on the train, one after the other with "Play the week", and every earlier week of the year |
-| `/storm-train/#2026` | A one-minute movie of 2026, recorded from Storm Train itself on 31 December 2026 (`public/storm-train/2026.mp4`, no sound). The "2026 movie" button plays it on the home page |
+| `/storm-train/#2026` | A two-minute movie of 2026, made on 31 December 2026: replays recorded from Storm Train itself, next to real footage from the storms (`public/storm-train/2026.mp4`; sources under [The 2026 movie](#the-2026-movie)). The "2026 movie" button plays it on the home page |
 | `/atmospheric-symphony/` | Atmospheric Symphony, live weather played as music |
 | `/research.html` | An apple's year, 50 climate model runs and 21 cities, from the WSU thesis and the work with NOAA |
 | `/portfolio.html` | Clips of the maps that move, and a table of still maps to push around and zoom into |
@@ -183,3 +183,20 @@ To add a project, add an entry to `src/home/hub.js`, put a small picture in `pub
 - **On a phone** the globe sits in the clear middle of the screen, sized to fit. The words and lists stay folded behind one button, "List" or "Details", and close when the globe or an event is tapped.
 - **The week.** Weeks run from Sunday to Saturday in universal time. An event counts in every week it touched. A new week with fewer than two events still shows the week before. The sentences are filled in from the list, never written by hand. To add your own words to a week, put them in `notes.json` under the Sunday's date, for example `{"2026-12-27": "…"}`.
 - **Biggest storms.** The list and the satellite clips are made by the storm watcher (below). The page reads `clips/storms.json`, and `diary.json` if that is missing. A storm's clip is fetched only when someone taps the storm: about 4 MB on a computer, 1 to 2 MB on a phone. If the connection drops, the page tries up to five times and carries on where it stopped. The video wakes up again after the phone was locked, and a page left open reads the list again after 15 minutes. `storm.js` turns each video picture into cloud height, cover and slope on the graphics card and draws 3D clouds from it. Height is an estimate: 6.5 °C per kilometer, counted from 271 + 29 cos² (latitude) kelvin, a usual sea temperature. A cyclone can also be seen on real daily pictures from the NOAA-20 satellite (NOAA-21 where one is missing), read from NASA GIBS, each placed at the pass time of about 1:30 PM local time and moved along the track in between. The pressure map and wind trails use the GFS maps in NOAA's public archive. New Red events since the last list are read from GDACS when the page opens.
+
+## The 2026 movie
+
+The space scenes are Storm Train's own replays, recorded frame by frame. The ground scenes are real footage, cut, steadied and slightly darkened. The small globe shows where each clip was filmed, with that storm's satellite or radar picture from the same day. The clip from the Hoh River has no storm picture beside it, because Storm Train has no replay for that day.
+
+| In the movie | Filmed | Source and licence |
+| --- | --- | --- |
+| Rota and Saipan after Typhoon Sinlaku | April 16, 2026 | U.S. Coast Guard video, courtesy Air Station Barbers Point: [Rota](https://www.dvidshub.net/video/1002994/us-coast-guard-conducts-overflights-assess-hazards-damage-following-typhoon-sinlaku), [Saipan](https://www.dvidshub.net/video/1002995/us-coast-guard-conducts-overflights-assess-hazards-damage-following-typhoon-sinlaku). Public domain |
+| Tornado at Ringle, Wisconsin | April 17, 2026, 4:50 pm | [WI-Photos, Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Tornado_Sighted_in_Ringle_Wisconsin_on_April_17_2026.webm). CC0. Rating and damage: [National Weather Service, Green Bay](https://www.weather.gov/grb/041726_tornadoes) |
+| Tinian and Guam after Typhoon Bavi | July 7, 2026 | U.S. Coast Guard video: [Tinian](https://www.dvidshub.net/video/1014079/us-coast-guard-hc-130j-hercules-crew-overflies-cnmi-ports-post-super-typhoon-bavi), [Guam](https://www.dvidshub.net/video/1014080/us-coast-guard-hc-130j-hercules-crew-overflies-port-guam-post-super-typhoon-bavi). Public domain |
+| Flight into Hurricane Isaias | October 9, 2026 | [U.S. Air Force video by Lt. Col. Mark Withee](https://www.dvidshub.net/video/1026047/into-hurricane-isaias). Public domain |
+| Clearing a road in the Florida Panhandle | October 10, 2026 | [Florida National Guard video by 1st Lt. Brandon Miles](https://www.dvidshub.net/video/1026090/airmen-with-florida-air-force-national-guard-conduct-route-clearing-operations-during-hurricane-isaias). Public domain |
+| Surf at the mouth of the Hoh River, Washington | November 25, 2026 | [U.S. Army Corps of Engineers video by Travis England](https://www.dvidshub.net/video/1031302/usace-supports-hoh-tribe-emergency-revetment-repairs-b-roll). Public domain |
+
+The appearance of U.S. Department of War (DoW) visual information does not imply or constitute DoW endorsement.
+
+The sound is a simple score made with a Python script (sine waves and noise). None of it was recorded in the storms.
