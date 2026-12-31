@@ -1,5 +1,5 @@
 /* Every project on the home page. Each line was checked against the project's own page, figure or code.
-   pin: where the work took place (longitude, latitude). Work covering a whole country or the whole Earth has no pin.
+   pin: where the work took place (longitude, latitude). Work covering a whole country or the whole Earth has no pin. Kept as a record: since 31 December 2026 past work is not marked on the live globe.
    view: longitude, latitude and distance the camera flies to. area: states lit up on the globe. live: feed drawn when picked. */
 const gh = 'https://github.com/shawnatwsu/';
 export const groups = { air: 'Atmosphere', climate: 'Climate', gis: 'GIS' };

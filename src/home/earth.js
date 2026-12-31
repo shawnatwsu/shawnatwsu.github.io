@@ -93,6 +93,38 @@ export function createEarth(canvas, { calm = false, small = false, saver = false
     for (const [k, a] of [['east', 'z'], ['west', 'w']]) sky(k, a).then(() => tell(got));
   }
 
+  /* ---------- the ring: pictures circling the Earth on a rail of light, always turned toward the visitor ---------- */
+  const RR = 2.35, TILT = .21, hoop = new T.Group(), tint = c => new T.Color(c).convertLinearToSRGB(); hoop.visible = false; scene.add(hoop);
+  const ring_ = { on: 0, goal: 0, rot: 0, to: 0, step: .4, n: 0, held: false, v: 0, front: null, tell: null, P: [] };
+  const rail = new T.Mesh(new T.RingGeometry(RR - .13, RR + .13, 300, 1), new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, uniforms: { on: u(0), t: u(0) },
+    vertexShader: 'varying vec2 q;void main(){q=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader: `varying vec2 q;uniform float on,t;void main(){float r=(length(q)-${RR.toFixed(3)})/.13,a=atan(q.y,q.x)/6.2831853,p=fract(a*9.-t*.22),line=exp(-r*r*900.),glow=exp(-r*r*14.);gl_FragColor=vec4((vec3(.23,.66,.90)*line+vec3(.05,.27,.42)*glow*.7+vec3(.9,1.,1.)*line*pow(p,14.)*1.2)*on,1.);}` })); rail.rotation.x = -Math.PI / 2; hoop.add(rail);
+  function orbit(list, tell) {
+    ring_.tell = tell; const plate = new T.PlaneGeometry(1.0, .56);
+    ring_.P = list.map((q, i) => { const m = new T.ShaderMaterial({ transparent: true, side: T.DoubleSide, uniforms: { pic: u(blank), got: u(0), on: u(0), front: u(0), fit: u(new T.Vector2(1, 1)), color: u(tint(q.color)), yaw: u(0) },
+        vertexShader: 'varying vec2 q;void main(){q=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+        fragmentShader: `varying vec2 q;uniform sampler2D pic;uniform vec2 fit;uniform vec3 color;uniform float got,on,front,yaw;void main(){vec2 h=vec2(1.,.56)*.5,p=(q-.5)*vec2(1.,.56),k=abs(p)-h+.045;float d=length(max(k,0.))+min(max(k.x,k.y),0.)-.045,e=fwidth(d);if(d>0.)discard;
+         vec3 c=mix(vec3(.03,.06,.08),texture2D(pic,(q-.5)*fit+.5).rgb,got);c*=mix(.42,1.,front);float s=q.x*.8+q.y*.45+yaw*.9;c+=vec3(.5,.75,.9)*(smoothstep(.50,.62,s)-smoothstep(.70,.74,s))*.085;
+         float rim=smoothstep(-.011-e,-.011,d),foot=smoothstep(.030,.018,q.y)*step(.05,q.x)*step(q.x,.95);c=mix(c,mix(vec3(.45,.56,.62),color*1.15,front),rim*.95);c+=color*foot*.0;gl_FragColor=vec4(c,on*(1.-smoothstep(-e,0.,d)));}` }), mesh = new T.Mesh(plate, m); mesh.userData.i = i; hoop.add(mesh); return { ...q, mesh, m, slot: i, at: i, in: true, a: 0, k: 1 }; });
+    only(() => true);
+  }
+  function pictures() { for (const p of ring_.P) { if (p.asked) continue; p.asked = true; const i = new Image(); i.onload = () => { const t = new T.Texture(i), a = i.width / i.height / (1 / .56); t.colorSpace = T.NoColorSpace; t.anisotropy = 8; t.needsUpdate = true; p.m.uniforms.fit.value.set(a > 1 ? 1 / a : 1, a > 1 ? 1 : a); p.m.uniforms.pic.value = t; p.got = 1; }; i.src = p.src; } }
+  /* which pictures ride, evenly spaced */
+  function only(f) { let n = 0; for (const p of ring_.P) { p.in = !!f(p); if (p.in) p.slot = n++; } ring_.n = n; ring_.step = 2 * Math.PI / n; }
+  const turnOf = p => { const a = p.slot * ring_.step; return a + Math.round((ring_.rot - a) / (2 * Math.PI)) * 2 * Math.PI; };
+  const bring = id => { const p = ring_.P.find(p => p.id === id); if (p) { if (!p.in) only(() => true); ring_.to = turnOf(p); ring_.v = 0; } };
+  const near_ = r => { const i = ((Math.round(r / ring_.step) % ring_.n) + ring_.n) % ring_.n; return ring_.P.find(p => p.in && p.slot === i); };
+  function circle(dt, now) {
+    const o = ring_; o.on += (o.goal - o.on) * (calm ? 1 : 1 - Math.exp(-dt * (o.goal ? 2.6 : 5))); hoop.visible = o.on > .004; if (!hoop.visible) return;
+    if (!o.held) o.rot += (o.to - o.rot) * (calm ? 1 : 1 - Math.exp(-dt * 6.5)); cam.updateMatrixWorld(); hoop.quaternion.copy(cam.quaternion).multiply(tq.setFromAxisAngle(X1, TILT)); rail.material.uniforms.on.value = o.on; rail.material.uniforms.t.value = calm ? 0 : now / 1000;
+    for (const p of o.P) { p.at += (p.slot - p.at) * (calm ? 1 : 1 - Math.exp(-dt * 6)); p.k += ((p.in ? 1 : 0) - p.k) * (calm ? 1 : 1 - Math.exp(-dt * 7)); const a = p.at * o.step - o.rot + (1 - o.on) * 1.5, c = Math.cos(a), f = Math.max(0, 1 - Math.abs(((a + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI) / Math.min(.9, o.step * .9)), big = 1 + .42 * f, U_ = p.m.uniforms;
+      p.mesh.visible = p.k * o.on > .01; p.mesh.position.set(RR * Math.sin(a), .33 * big, RR * c + .12 * f); p.mesh.rotation.set(-TILT, .95 * Math.sin(a), 0); p.mesh.scale.setScalar(big * (.6 + .4 * p.k)); p.mesh.renderOrder = 10 + Math.round(c * 20) + (f > .5 ? 5 : 0); U_.on.value = p.k * Math.min(1, o.on * 1.15) * (.62 + .38 * (c + 1) / 2); U_.front.value = f; U_.yaw.value = Math.sin(a); U_.got.value += ((p.got || 0) - U_.got.value) * (calm ? 1 : 1 - Math.exp(-dt * 4)); }
+    if (o.goal) { const p = near_(o.held ? o.rot : o.to); if (p && p.id !== o.front) { o.front = p.id; o.tell?.(p.id); } }
+  }
+  const X1 = new T.Vector3(1, 0, 0), tq = new T.Quaternion(), ray = new T.Raycaster(), spot_ = new T.Vector2();
+  const hit = (x, y) => { ray.setFromCamera(spot_.set(x / W * 2 - 1, 1 - y / H * 2), cam); const h = ray.intersectObjects(ring_.P.filter(p => p.in).map(p => p.mesh))[0], g = ray.ray.intersectSphere(new T.Sphere(new T.Vector3(), 1), new T.Vector3()); return h && !(g && g.distanceTo(cam.position) < h.distance) ? ring_.P[h.object.userData.i].id : null; };
+  const swing = dx => { const o = ring_, k = 1 / (H / (2 * Math.tan(16 * rad) * (v.d - RR)) * RR); o.rot -= dx * k; };
+
   /* ---------- camera ---------- */
   const v = { lon: -150, lat: 24, d: 5.4, sx: 0, sy: 0 }; let from = null, to = null, t0 = 0, span = 1, last = 0, W = 1, H = 1, spin = [0, 0], idle = 0, tick = () => {};
   const ease = t => t < .5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
@@ -102,23 +134,24 @@ export function createEarth(canvas, { calm = false, small = false, saver = false
   function frame(now) {
     requestAnimationFrame(frame); const dt = Math.min(.1, (now - last) / 1000 || .016); last = now;
     if (to) { const q = clamp((now - t0) / span, 0, 1), e = ease(q); for (const k of ['lon', 'lat', 'd', 'sx', 'sy']) v[k] = from[k] + (to[k] - from[k]) * e; v.d += Math.sin(Math.PI * q) * to.hop; if (q >= 1) { v.lon = ((v.lon + 180) % 360 + 360) % 360 - 180; to = null; idle = 0; } }
-    else { if (Math.abs(spin[0]) + Math.abs(spin[1]) > .01) { v.lon += spin[0] * dt; v.lat = clamp(v.lat + spin[1] * dt, -75, 80); spin[0] *= Math.exp(-dt * 3.2); spin[1] *= Math.exp(-dt * 3.2); idle = 0; } else if (!calm && !held) { idle += dt; if (idle > 1) v.lon += Math.cos((idle - 1) * .16) * .55 * dt; } }
+    else { if (Math.abs(spin[0]) + Math.abs(spin[1]) > .01) { v.lon += spin[0] * dt; v.lat = clamp(v.lat + spin[1] * dt, -75, 80); spin[0] *= Math.exp(-dt * 3.2); spin[1] *= Math.exp(-dt * 3.2); idle = 0; } else if (!calm && !held && !ring_.goal) { idle += dt; if (idle > 1) v.lon += Math.cos((idle - 1) * .16) * .55 * dt; } }
     const k = calm ? 1 : 1 - Math.exp(-dt * 3.4); for (const a of ['x', 'y', 'z', 'w']) U.on.value[a] += (goal.on[a] - U.on.value[a]) * k; U.nightOn.value += (goal.nightOn - U.nightOn.value) * k; U.dim.value += (goal.dim - U.dim.value) * k; pts.material.uniforms.on.value += (ptsGoal - pts.material.uniforms.on.value) * k;
-    place(); R.render(scene, cam); tick();
+    place(); circle(dt, now); R.render(scene, cam); tick();
   }
   const tmp = new T.Vector3(); const project = (lon, lat) => { at(lon, lat, 1.002, tmp); const seen = tmp.dot(cam.position) > 1.012; tmp.project(cam); return { x: (tmp.x + 1) / 2 * W, y: (1 - tmp.y) / 2 * H, seen }; };
 
   /* ---------- hands ---------- */
   let held = 0; const hands = new Map(); let pinch = 0, moved = 0, lastMove = 0;
   const per = () => (v.d - 1) * 32 / H * 1.05;
-  canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture(e.pointerId); hands.set(e.pointerId, [e.clientX, e.clientY]); held = hands.size; to = null; spin = [0, 0]; moved = 0; canvas.classList.add('drag'); });
+  canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture(e.pointerId); hands.set(e.pointerId, [e.clientX, e.clientY]); held = hands.size; if (!ring_.goal) to = null; else { ring_.held = true; ring_.v = 0; } spin = [0, 0]; moved = 0; canvas.classList.add('drag'); });
   canvas.addEventListener('pointermove', e => { const h = hands.get(e.pointerId); if (!h) return; const dx = e.clientX - h[0], dy = e.clientY - h[1]; h[0] = e.clientX; h[1] = e.clientY; moved += Math.abs(dx) + Math.abs(dy);
+    if (ring_.goal) { const t = performance.now(), w = Math.max(8, t - lastMove); lastMove = t; const r = ring_.rot; swing(dx); ring_.v = (ring_.rot - r) / w; return; }
     if (hands.size === 2) { const [a, b] = [...hands.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) v.d = clamp(1 + (v.d - 1) * pinch / d, 1.35, 5.6); pinch = d; return; }
     const k = per(), c = Math.max(.3, Math.cos(v.lat * rad)), t = performance.now(), dt = Math.max(8, t - lastMove) / 1000; lastMove = t; v.lon -= dx * k / c; v.lat = clamp(v.lat + dy * k, -75, 80); spin = [clamp(-dx * k / c / dt, -90, 90) * .7, clamp(dy * k / dt, -60, 60) * .7]; });
-  const up = e => { hands.delete(e.pointerId); held = hands.size; pinch = 0; if (!held) { canvas.classList.remove('drag'); if (performance.now() - lastMove > 90 || calm) spin = [0, 0]; if (e.type === 'pointerup' && moved < 5) canvas.dispatchEvent(new CustomEvent('tap')); } };
+  const up = e => { hands.delete(e.pointerId); held = hands.size; pinch = 0; if (!held) { canvas.classList.remove('drag'); if (ring_.held) { ring_.held = false; if (moved > 5) { const p = near_(ring_.rot + clamp((performance.now() - lastMove > 90 ? 0 : ring_.v) * 190, -1.2, 1.2)); if (p) ring_.to = turnOf(p); } } if (performance.now() - lastMove > 90 || calm) spin = [0, 0]; if (e.type === 'pointerup' && moved < 5) canvas.dispatchEvent(new CustomEvent('tap', { detail: ring_.goal ? hit(e.clientX, e.clientY) : null })); } };
   canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
-  canvas.addEventListener('wheel', e => { e.preventDefault(); to = null; v.d = clamp(1 + (v.d - 1) * Math.exp(clamp(e.deltaY, -120, 120) * .0011), 1.35, 5.6); }, { passive: false });
+  canvas.addEventListener('wheel', e => { e.preventDefault(); if (ring_.goal) { const t = performance.now(); if (t - (ring_.last || 0) > 260 && Math.abs(e.deltaY) + Math.abs(e.deltaX) > 4) { ring_.last = t; canvas.dispatchEvent(new CustomEvent('turn', { detail: e.deltaY + e.deltaX > 0 ? 1 : -1 })); } return; } to = null; v.d = clamp(1 + (v.d - 1) * Math.exp(clamp(e.deltaY, -120, 120) * .0011), 1.35, 5.6); }, { passive: false });
   addEventListener('resize', resize); setInterval(() => at(...sunAt(), 1, U.sun.value), 6e4);
   resize(); requestAnimationFrame(frame);
-  return { fly, area, points, load, project, got, zoom: k => { to = null; const d = clamp(1 + (v.d - 1) * k, 1.35, 5.6); fly(v.lon, v.lat, d, v.sx, v.sy, 500); }, turn: (x, y) => { to = null; spin = [x, y]; }, each: f => { tick = f; }, view: v, cut: (lon, lat, d, sx, sy) => { Object.assign(v, { lon, lat, d, sx, sy }); to = null; } };
+  return { ring: { orbit, only, bring, show(on) { ring_.goal = on ? 1 : 0; ring_.front = null; if (on) pictures(); else ring_.held = false; } }, fly, area, points, load, project, got, zoom: k => { to = null; const d = clamp(1 + (v.d - 1) * k, 1.35, 5.6); fly(v.lon, v.lat, d, v.sx, v.sy, 500); }, turn: (x, y) => { to = null; spin = [x, y]; }, each: f => { tick = f; }, view: v, cut: (lon, lat, d, sx, sy) => { Object.assign(v, { lon, lat, d, sx, sy }); to = null; } };
 }

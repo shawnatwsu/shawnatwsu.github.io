@@ -10,10 +10,11 @@ It is not run or endorsed by NOAA, NASA, USGS or any other agency named here. No
 
 | Address | What it is |
 | --- | --- |
-| `/` | The Storm Train rolling by with the newest events, over a live globe with 16 more projects to pick from |
+| `/` | The Storm Train rolling by with the newest events, over a live globe that shows only what is going on now |
+| `/#work` | The other half: 16 projects as pictures circling the Earth. Spin the ring, or go straight to one with its name, such as `/#apples` |
 | `/storm-train/` | Storm Train, a live globe of the planet's clouds, storms, atmospheric rivers, temperature, wind, rivers, mountain snow and alerts |
 | `/storm-train/#week` | The week around the world: that week's events on the globe and on the train, one after the other with "Play the week", and every earlier week of the year |
-| `/storm-train/#2026` | A one-minute movie of 2026, recorded from Storm Train itself on 31 December 2026 (`public/storm-train/2026.mp4`, no sound) |
+| `/storm-train/#2026` | A one-minute movie of 2026, recorded from Storm Train itself on 31 December 2026 (`public/storm-train/2026.mp4`, no sound). The "2026 movie" button plays it on the home page |
 | `/atmospheric-symphony/` | Atmospheric Symphony, live weather played as music |
 | `/research.html` | An apple's year, 50 climate model runs and 21 cities, from the WSU thesis and the work with NOAA |
 | `/portfolio.html` | Clips of the maps that move, and a table of still maps to push around and zoom into |
@@ -163,7 +164,7 @@ npm run build
 | --- | --- |
 | `src/pages/index.astro` | The home page |
 | `src/home/hub.js` | The project list: words, links, data and where the globe turns to |
-| `src/home/earth.js` | The globe |
+| `src/home/earth.js` | The globe, and the ring of projects around it |
 | `src/home/main.js` | Dots, cards, filters and live feeds |
 | `src/projects.js` | The Cascadia, WildfireIQ and NEXUS pages |
 | `src/layouts/Shell.astro`, `src/site.css` | The menu, footer and look of every other page |
