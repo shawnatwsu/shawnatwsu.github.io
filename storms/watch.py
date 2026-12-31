@@ -7,15 +7,17 @@ What counts as big, always by the same rules:
   tornadoes  days in the United States with 30 or more surveyed tornadoes, one rated EF4 or EF5, three or more people killed, or 20 or more injured (twisters.py)
   heat       a week with highs far above normal over an area at least the size of Alaska, or California where it reached 104 F (heat.py)
   ocean      the El Nino region of the Pacific and the rest of the sea, week by week, and the forecast (ocean.py)
+  land       a wind, rain or snow storm, or a cold wave, with warnings of the highest level in two neighbouring states or countries, or severe ones in six (alarms.py)
   history    a few storms of earlier years, picked by hand (history.py)
   deep lows  storms outside the tropics at 960 mb or lower on the West Coast's side of the Pacific, 945 mb or lower elsewhere north of the tropics (lows.mjs)
+Next to that list, now.json has a ping for every place with severe or extreme official warnings at this moment (alarms.py).
 Tracks, winds and pressures of cyclones are the US agencies' numbers in NOAA's IBTrACS. Positions newer than that come from GDACS, without a wind.
 
 Run: python watch.py <folder> [--since 2026-01-01] [--lows 2026-12-20] [--minutes 45] [--only name,name]
 <folder> ends up with storms.json and the clips. Whatever doesn't fit in the time is picked up by the next run.
 A storm whose clip fails is tried again on every run, and after three failures once a day, until it works."""
 import argparse, csv, datetime as D, io, json, math, os, pathlib, re, subprocess, time
-import clips, heat, little, ocean, twisters
+import alarms, clips, heat, little, ocean, twisters
 
 HERE = pathlib.Path(__file__).resolve().parent; DAY = 86400; UTC = D.timezone.utc; NOW = time.time(); LIMIT = 450e6
 IB = 'https://www.ncei.noaa.gov/data/international-best-track-archive-for-climate-stewardship-ibtracs/v04r01/access/csv/ibtracs.last3years.list.v04r01.csv'
@@ -148,6 +150,9 @@ def deeplows(since, old):
 def window(e):
     """The days a clip shows: up to five and a half, around the storm's peak, or up to now while it is still going."""
     if e['kind'] == 'FL': a, b = e['a'] - DAY, min(e['b'], e['a'] + 4 * DAY)
+    elif e['kind'] in ('WX', 'CW'):  # with the half day before it, at least two days long
+        b = NOW if e.get('live') else e['b'] + DAY / 2; a = min(e['a'] - DAY / 2, b - 2 * DAY)
+        if b - a > 5.5 * DAY: a, b = (b - 5.5 * DAY, b) if e.get('live') else ((a + b) / 2 - 2.75 * DAY, (a + b) / 2 + 2.75 * DAY)
     elif e.get('live'): b = NOW; a = max(e['a'], b - 5.5 * DAY)
     else:
         mid = e.get('at') or (e['a'] + e['b']) / 2; k = 2.5 if e['kind'] == 'LOW' else 3; a, b = max(e['a'], mid - k * DAY), min(e['b'], mid + 2.5 * DAY)
@@ -157,6 +162,7 @@ def window(e):
 
 def frame_box(e, a, b):
     """The part of the map a clip shows: the storm's path in those days, with room around it."""
+    if e['kind'] in ('WX', 'CW'): return e['box'], [(e['lat'], e['lon'])]
     if e['kind'] == 'FL': P = [(e['lat'], e['lon'])]
     else: P = [(q[1], q[2]) for q in e['track'] if a - 21600 <= q[0] <= b + 21600] or [(e['track'][-1][1], e['track'][-1][2])]
     x0 = P[len(P) // 2][1]; X = [x0 + turn(p[1], x0) for p in P]; Y = [p[0] for p in P]; mx, my = (18, 9) if e['kind'] == 'LOW' else (13, 9)
@@ -185,12 +191,22 @@ def main():
     def hot(since):
         new, have['heat'] = heat.waves(out, since, old, have.get('heat')); return new
 
-    for find in (lambda: cyclones(at(o.since, 21), old), lambda: floods(at(o.since, 21)), lambda: deeplows(at(o.lows, 9), old), lambda: tornadoes(at(o.since, 200)), lambda: hot(at(o.since, 45))):
+    pings = out / 'now.json'; was = pings.read_text('utf8') if pings.exists() else ''
+    def land():
+        """The first time, the United States are read back to New Year's Day. Other countries are only known from the day this began."""
+        W = alarms.now(out, NOW)[1]; mine = [e for e in old if e['kind'] in ('WX', 'CW')]; new = alarms.storms(at(o.since, 9) if any(e.get('us') for e in mine) else min(utc('2026-01-01'), NOW - 9 * DAY), NOW, W, mine); ids = {e['id'] for e in new}
+        for e in mine:
+            if e['id'] in ids or W is None and not e.get('us'): continue
+            if e['b'] == e['a']: del S[str(e['id'])]  # seen in one check only
+            else: S[str(e['id'])].pop('live', None)
+        return new
+
+    for find in (land, lambda: cyclones(at(o.since, 21), old), lambda: floods(at(o.since, 21)), lambda: deeplows(at(o.lows, 9), old), lambda: tornadoes(at(o.since, 200)), lambda: hot(at(o.since, 45))):
         try:
             for e in find():
                 k = str(e['id']); S[k] = {**e, **{q: v for q, v in S.get(k, {}).items() if q in ('clip', 'miss', 'again', 't')}}
         except Exception as x: bad += 1; print('  one source did not answer:', type(x).__name__, str(x)[:200])
-    if bad == 5: raise SystemExit('nothing answered; the last list stays up')
+    if bad == 6: raise SystemExit('nothing answered; the last list stays up')
     history.merge(S, out); sea_new = False
     try: sea_new = ocean.make(out)
     except Exception as x: print('  no new ocean maps:', type(x).__name__, str(x)[:200])
@@ -205,7 +221,7 @@ def main():
     def save(): J.write_text(json.dumps(dict(heat=have.get('heat'), sea=have.get('sea'), made=D.datetime.now(UTC).isoformat()[:16] + 'Z', storms=sorted(S.values(), key=lambda e: e['a'])), separators=(',', ':')), 'utf8')
     def tell(new):  # the workflow only publishes when something changed; said after every clip, so a run that is cut short still counts
         if os.environ.get('GITHUB_OUTPUT'): open(os.environ['GITHUB_OUTPUT'], 'a').write('changed=' + ('true' if new else 'false') + '\n')
-    save(); tell(sea_new); print(len(S), 'events,', sum(bool(e.get('live')) for e in S.values()), 'going on now')
+    fresh = pings.exists() and pings.read_text('utf8') != was; save(); tell(sea_new or fresh); print(len(S), 'events,', sum(bool(e.get('live')) for e in S.values()), 'going on now')
     for e in sorted(S.values(), key=lambda e: (not e.get('live'), bool(e.get('past')), -(e.get('kt') or 0))):
         if o.only and e['name'].lower() not in o.only.lower().split(','): continue
         if e['kind'] in ('TO', 'HW'): continue  # shown without a satellite clip
@@ -227,7 +243,7 @@ def main():
     except Exception as x: print('  no little pictures:', type(x).__name__, str(x)[:200])
     save(); print('done,', round(sum(f.stat().st_size for f in out.glob('*.mp4')) / 1e6), 'MB of clips,', round((time.time() - NOW) / 60, 1), 'minutes')
     same = lambda L: json.dumps(sorted(L, key=lambda e: str(e['id'])), sort_keys=True)
-    tell(sea_new or same(before) != same(list(S.values()))); left = [e['name'] for e in S.values() if e['kind'] not in ('TO', 'HW') and not e.get('clip')]; print('every storm and flood has its clip' if not left else f'{len(left)} still without a clip: ' + ', '.join(left))
+    tell(sea_new or fresh or same(before) != same(list(S.values()))); left = [e['name'] for e in S.values() if e['kind'] not in ('TO', 'HW') and not e.get('clip')]; print('every storm and flood has its clip' if not left else f'{len(left)} still without a clip: ' + ', '.join(left))
 
 
 if __name__ == '__main__': main()

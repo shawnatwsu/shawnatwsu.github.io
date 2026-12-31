@@ -75,3 +75,6 @@ dialog{width:min(560px,calc(100vw - 32px));max-height:calc(100dvh - 48px);overfl
 .flat,.flat body{overflow:auto;height:auto}.flat #gl,.flat #shade,.flat #marks,.flat .go,.flat #src{display:none}.flat body{display:flex;flex-direction:column}.flat #train{position:relative;order:-1;flex:none}.flat .under{margin-top:34px}.flat header,.flat #say,.flat #projects{position:static;width:auto}.flat .tag{display:none}.flat #say{padding:20px 28px}.flat #strip{flex-wrap:wrap;overflow:visible}.flat .tile{width:240px}.flat .tile img{width:240px;height:136px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}.ring s{opacity:.6}.ring s+s{display:none}}
 .film svg{flex:none}@media(min-width:761px) and (max-width:860px){.film .full{display:none}}
+/* the small pings: official warnings out right now */
+.ping{width:22px;height:22px;margin:-11px;z-index:0}.ping::before{width:7px;height:7px;box-shadow:0 0 0 2px var(--c),0 0 10px 3px color-mix(in srgb,var(--c) 50%,transparent)}.ping s{inset:-3px;border-width:1.5px;animation-duration:3.6s}.ping s+s{display:none}.ping b{left:24px;font-size:13px;padding:2px 8px 3px 10px}.ping.left b{right:24px}
+.ring:not(.on) s{display:none}
