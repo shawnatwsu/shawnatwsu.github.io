@@ -14,7 +14,7 @@ It is not run or endorsed by NOAA, NASA, USGS or any other agency named here. No
 | `/#work` | The other half: 16 projects as pictures circling the Earth. Spin the ring, or go straight to one with its name, such as `/#apples` |
 | `/storm-train/` | Storm Train, a live globe of the planet's clouds, storms, atmospheric rivers, temperature, wind, rivers, mountain snow and alerts |
 | `/storm-train/#week` | The week around the world: that week's events on the globe and on the train, one after the other with "Play the week", and every earlier week of the year |
-| `/storm-train/#2026` | The 2026 film, made on 31 December 2026: 15 minutes, one chapter per month, with replays recorded from Storm Train itself next to real footage from the storms. The "2026 movie" button plays it on the home page. A two-minute version sits in the same window. See [The 2026 movie](#the-2026-movie) |
+| `/storm-train/#2026` | The 2026 film, made on 31 December 2026: 15 minutes, one chapter per month, with replays recorded from Storm Train itself next to real footage from the storms. The "Full 2026 film, 15 min" button plays it on the home page. A two-minute version sits in the same window. See [The 2026 movie](#the-2026-movie) |
 | `/storm-train/film.html` | Where every number, quote and clip in the film comes from |
 | `/atmospheric-symphony/` | Atmospheric Symphony, live weather played as music |
 | `/research.html` | An apple's year, 50 climate model runs and 21 cities, from the WSU thesis and the work with NOAA |
