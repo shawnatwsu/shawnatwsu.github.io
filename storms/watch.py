@@ -11,14 +11,15 @@ What counts as big, always by the same rules:
   land       a wind, rain or snow storm, or a cold wave, with warnings of the highest level in two neighbouring states or countries, or severe ones in six (alarms.py)
   history    a few storms of earlier years, picked by hand (history.py)
   deep lows  storms outside the tropics at 960 mb or lower on the West Coast's side of the Pacific, 945 mb or lower elsewhere north of the tropics (lows.mjs)
-Next to that list, now.json has a ping for every place with severe or extreme official warnings at this moment (alarms.py).
+Next to that list, now.json has a ping for every place with severe or extreme official warnings at this moment (alarms.py), and gauges.json what the
+gauges in those places say (gauges.py).
 Tracks, winds and pressures of cyclones are the US agencies' numbers in NOAA's IBTrACS. Positions newer than that come from GDACS, without a wind.
 
 Run: python watch.py <folder> [--since 2026-01-01] [--lows 2026-12-20] [--minutes 45] [--only name,name]
 <folder> ends up with storms.json and the clips. Whatever doesn't fit in the time is picked up by the next run.
 A storm whose clip fails is tried again on every run, and after three failures once a day, until it works."""
 import argparse, csv, datetime as D, io, json, math, os, pathlib, re, subprocess, time
-import alarms, clips, heat, little, ocean, twisters
+import alarms, clips, gauges, heat, little, ocean, twisters
 
 HERE = pathlib.Path(__file__).resolve().parent; DAY = 86400; UTC = D.timezone.utc; NOW = time.time(); LIMIT = 450e6
 IB = 'https://www.ncei.noaa.gov/data/international-best-track-archive-for-climate-stewardship-ibtracs/v04r01/access/csv/ibtracs.last3years.list.v04r01.csv'
@@ -211,6 +212,8 @@ def main():
                 k = str(e['id']); S[k] = {**e, **{q: v for q, v in S.get(k, {}).items() if q in ('clip', 'miss', 'again', 't')}}
         except Exception as x: bad += 1; print('  one source did not answer:', type(x).__name__, str(x)[:200])
     if bad == 7: raise SystemExit('nothing answered; the last list stays up')
+    try: gauges.save(out, json.loads(pings.read_text('utf8'))['L'], time.time())
+    except Exception as x: print('  no new gauge readings:', type(x).__name__, str(x)[:200])
     history.merge(S, out); sea_new = False
     try: sea_new = ocean.make(out)
     except Exception as x: print('  no new ocean maps:', type(x).__name__, str(x)[:200])
