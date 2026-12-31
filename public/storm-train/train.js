@@ -29,6 +29,11 @@ window.TRAIN = (() => {
   /* new: it started in the last day and a half. The list is remade every six hours */
   const state = (e, now) => e.kind === "AL" ? e.lv > 3 ? "Highest warning" : "Severe warning" : e.kind === "EN" ? "Ongoing" : e.live ? e.a > now - 1.5 * DAY ? "New" : "Going on now" : dates(e);
   const real = L => L.filter(e => !e.past && !e.year && COLOR[e.kind]);
+  /* in the United States, or a storm at sea that came within 500 miles of it. El Niño touches everyone, so it always counts */
+  const COAST = [[53.5, -166.5], [57, -153], [59.5, -142], [55, -131.5], [47.5, -124.5], [43, -124.5], [38.5, -123.2], [33.8, -119], [20.5, -157], [28, -97], [29.3, -90], [26, -80.5], [32, -80.5], [36, -75.7], [41, -71], [44.5, -67.5]], km = (a, b, c, d) => { const r = Math.PI / 180, x = Math.sin((c - a) * r / 2) ** 2 + Math.cos(a * r) * Math.cos(c * r) * Math.sin((d - b) * r / 2) ** 2; return 12742 * Math.asin(Math.sqrt(x)); };
+  const us = e => { if (e.us || e.kind === "EN" || e.kind === "TO" || /^AL-us/.test(e.id)) return true; if (/^(HW|CS)$/.test(e.kind)) return e.land?.length > 0; /* these name only US states */ if (e.land?.includes("United States")) return true; return e.kind === "LOW" && (e.track || [[0, e.lat, e.lon]]).some(q => COAST.some(c => km(q[1], q[2], ...c) < 805)); };
+  /* recent: going on now, or over for no more than 30 days. A calendar month would leave the list empty on the first of every month */
+  const recent = (e, now = Date.now() / 1000) => e.kind === "EN" || !!e.live || e.b > now - 30 * DAY;
   /* what rides today: everything still going on, then what ended in the last days. A quiet spell goes back further, and says so */
   function today(J, sea, now = Date.now() / 1000) {
     const L = real(J.storms), on = L.filter(e => e.live).sort((a, b) => b.a - a.a), off = L.filter(e => !e.live && e.b <= now + DAY).sort((a, b) => b.b - a.b), near = d => off.filter(e => e.b > now - d * DAY); let M = [...on, ...near(3)]; if (M.length < 4) M = [...on, ...near(7)].slice(0, 4); const quiet = !M.length; if (M.length < 2) M = [...on, ...off].slice(0, 3);
@@ -76,5 +81,5 @@ window.TRAIN = (() => {
   }
   /* the same moving picture, larger, for a card */
   function reel(canvas, img, calm) { canvas.width = 176; canvas.height = 114; const g = canvas.getContext("2d"); let seen = false; const go = ms => { if (seen && !canvas.isConnected) return; seen = canvas.isConnected; if (!calm) requestAnimationFrame(go); if (!img?.ok) return; const q = calm ? .999 : (ms / 5600) % 1, f = Math.min(18.999, q * 20.4), n = f | 0, m = f - n, a = calm ? 1 : Math.min(1, q / .06, (1 - q) / .07); g.clearRect(0, 0, 176, 114); g.globalCompositeOperation = "lighter"; g.globalAlpha = a * (1 - m); g.drawImage(img, n * 176, 0, 176, 114, 0, 0, 176, 114); g.globalAlpha = a * m; g.drawImage(img, (n + 1) * 176, 0, 176, 114, 0, 0, 176, 114); }; requestAnimationFrame(go); }
-  return { load, today, within, sunday, WEEK, build, reel, name, line, say, from, state, dates, spot, color: e => e.kind === "AL" ? LEVEL[e.lv] : COLOR[e.kind], pings, ABOUT, up, list, ocean, md };
+  return { load, today, within, sunday, WEEK, build, reel, name, line, say, from, state, dates, spot, color: e => e.kind === "AL" ? LEVEL[e.lv] : COLOR[e.kind], pings, ABOUT, up, list, ocean, md, us, recent };
 })();
