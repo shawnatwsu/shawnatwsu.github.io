@@ -9,7 +9,7 @@ export const cities = [[-84.39, 33.75], [-97.74, 30.27], [-116.2, 43.61], [-71.0
 const us = [-97, 37.5, 3.05], world = [-110, 24, 4.6];
 
 export const projects = [
-  { id: 'storm-train', group: 'air', name: 'Storm Train', when: 'December 2026', say: 'Watch storms roll in on a live globe, then poke around the wind, temperature, rivers and alerts.', pin: [-140, 46], view: [-138, 44, 2.6],
+  { id: 'storm-train', own: true, /* it has its own place on the home page: the train */ group: 'air', name: 'Storm Train', when: 'December 2026', say: 'Watch storms roll in on a live globe, then poke around the wind, temperature, rivers and alerts.', pin: [-140, 46], view: [-138, 44, 2.6],
     links: [['Open the live globe', '/storm-train/'], ['The numbers', '/storm-train/numbers.html']], data: 'NOAA, National Weather Service' },
   { id: 'emberward', group: 'climate', name: 'Emberward', when: 'July 2026', say: '175 years of global temperature, told as a planet slipping out of its orbit.', view: world,
     links: [['Open Emberward', 'https://shawnatwsu.github.io/emberward/'], ['Code', gh + 'emberward']], data: 'NASA GISTEMP, ERA5 and four more temperature records' },

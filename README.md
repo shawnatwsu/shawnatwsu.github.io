@@ -10,8 +10,10 @@ It is not run or endorsed by NOAA, NASA, USGS or any other agency named here. No
 
 | Address | What it is |
 | --- | --- |
-| `/` | A live globe with 17 projects to pick from |
+| `/` | The Storm Train rolling by with the newest events, over a live globe with 16 more projects to pick from |
 | `/storm-train/` | Storm Train, a live globe of the planet's clouds, storms, atmospheric rivers, temperature, wind, rivers, mountain snow and alerts |
+| `/storm-train/#week` | The week around the world: that week's events on the globe and on the train, one after the other with "Play the week", and every earlier week of the year |
+| `/storm-train/#2026` | A one-minute movie of 2026, recorded from Storm Train itself on 31 December 2026 (`public/storm-train/2026.mp4`, no sound) |
 | `/atmospheric-symphony/` | Atmospheric Symphony, live weather played as music |
 | `/research.html` | An apple's year, 50 climate model runs and 21 cities, from the WSU thesis and the work with NOAA |
 | `/portfolio.html` | Clips of the maps that move, and a table of still maps to push around and zoom into |
@@ -28,6 +30,7 @@ The visitor's own browser fetches the pictures and feeds. There is no server, an
 | Clouds over the rest of the world | NOAA-20 VIIRS, through [NASA GIBS](https://nasa-gibs.github.io/gibs-api-docs/) | Yesterday's |
 | Land and sea where there is no picture | NASA Blue Marble, through GIBS | A fixed, cloud-free map |
 | City lights | NASA Black Marble, through GIBS | A fixed map from 2016 |
+| The train and the glowing rings | The storm watcher's list (below): NOAA, the National Weather Service, GDACS and the weather satellites | What is going on now, then what ended in the last three days (seven in a quiet spell), and El Niño while it lasts |
 | Earthquakes, when NEXUS is picked | [USGS](https://earthquake.usgs.gov/earthquakes/feed/) | Magnitude 2.5 and up, last 24 hours |
 | Fires, when WildfireIQ is picked | [NASA EONET](https://eonet.gsfc.nasa.gov/) | Open wildfires, last 20 days, planned burns included |
 | Borders | [US Census Bureau](https://www.census.gov/geographies/mapping-files/time-series/geo/cartographic-boundary.html), [Natural Earth](https://github.com/nvkelso/natural-earth-vector) | Fixed |
@@ -39,6 +42,7 @@ Good to know:
 - The line between day and night is worked out from the clock on the visitor's device. The night side of the satellite pictures is dimmed by the same line, because GeoColor draws night clouds bright.
 - A page left open looks for a newer GOES picture every 10 minutes.
 - Borders are the same set as on Storm Train: thin gray state lines and a full white outline for every country, made with one script.
+- **The train.** `public/storm-train/train.js` builds it here and on Storm Train. Each car is one event. The small storm above it is a cut from the event's own satellite clip, heat map, surveyed tornado paths or ocean map, 20 pictures of 176 by 114. "New" means it started in the last day and a half. When a car reaches the front, the globe turns to that event. It stops for reduced motion, under the mouse, and with its own button.
 - A dot marks where a project's work took place. Projects that cover the whole country or the whole world have no dot.
 
 ## The projects and their data
@@ -134,6 +138,7 @@ If the weather does not load, it says so and nothing plays.
 | El Niño | `storms/ocean.py` reads the Climate Prediction Center's weekly ocean maps (about 160 KB each) and weekly Niño 3.4 list, the official relative index, NOAA's monthly statement, and the newest run of the North American Multi-Model Ensemble. It checks every map against the list, and writes `ocean.png` (one small map per week and per month ahead) and `ocean.json`. Weeks whose map file is empty at NOAA are left as gaps |
 | History | `storms/history/picks.json` is a short list picked by hand. `storms/history.py` turns it into `history.json` from the official records (IBTrACS, the Storm Prediction Center's final list, the Climate Prediction Center, GFS). The watcher adds it to its own list and makes the clips. To add one: a line in `picks.json`, then `python storms/history.py <id>` |
 | Cut | `storms/clips.py` cuts the storm out of the satellite with the straightest view, one heat picture every half hour for up to five and a half days, and packs two small videos. Only the needed parts of each file are read and nothing raw is kept. A storm still going on is refreshed about twice a day. Every storm and flood on the list gets a clip: one that fails is tried again on every run, and after three failures once a day. If its best satellite has gaps, the next best is used, and last of all NOAA's hourly worldwide picture |
+| Little pictures | `storms/little.py` makes the small moving picture above each car, about 50 KB each, from the finished clip or map. If that fails, the run goes on without them |
 | Publish | The newest set replaces the old one on the `storm-clips` branch, and `pages.yml` puts it on the site |
 
 Satellites: Himawari-9 (Japan Meteorological Agency), GOES-18 and GOES-19 (NOAA), GK2A (Korea Meteorological Administration), and Meteosat over Africa and nearby, once an hour. Meteosat's hourly pictures are free to share under CC BY 4.0 ([EUMETSAT Data Policy, January 2026](https://www-cdn.eumetsat.int/files/2026-01/45173%20-%20Data_Policy.pdf), articles 4 to 6): contains modified EUMETSAT Meteosat data 2026. They come as grays, turned into temperatures with a table found by laying them over NOAA's worldwide mosaic (GMGSI).
@@ -175,4 +180,5 @@ To add a project, add an entry to `src/home/hub.js`, put a small picture in `pub
 - **World.** NOAA's hourly worldwide infrared picture (GMGSI, from nowCOAST) becomes 3D clouds in `earth.js`. The map server stretches each picture, so the page asks it for NOAA's own value at seven points and undoes the stretch. Eight hours at three sizes then agreed with each other. Brightness becomes temperature with NOAA's formula, and temperature becomes height with the GFS model's air. Against NOAA's own GOES-18 cloud heights at 17, 20 and 22 UTC on 29 December 2026: tops at 2 to 4 km were 0.3 km low in the middle case, 4 to 7 km 1.4 km low, 7 to 10 km 2.2 km low, above 10 km 4.3 to 4.5 km low. 45 to 49% of clouds below 2 km show, and 10 to 12% of clear spots show some cloud.
 - **Disasters.** Cyclones, floods, wildfires and droughts with their alert levels come from GDACS. Its alerts are automatic and don't replace official warnings.
 - **On a phone** the globe sits in the clear middle of the screen, sized to fit. The words and lists stay folded behind one button, "List" or "Details", and close when the globe or an event is tapped.
+- **The week.** Weeks run from Sunday to Saturday in universal time. An event counts in every week it touched. A new week with fewer than two events still shows the week before. The sentences are filled in from the list, never written by hand. To add your own words to a week, put them in `notes.json` under the Sunday's date, for example `{"2026-12-27": "…"}`.
 - **Biggest storms.** The list and the satellite clips are made by the storm watcher (below). The page reads `clips/storms.json`, and `diary.json` if that is missing. A storm's clip is fetched only when someone taps the storm: about 4 MB on a computer, 1 to 2 MB on a phone. If the connection drops, the page tries up to five times and carries on where it stopped. The video wakes up again after the phone was locked, and a page left open reads the list again after 15 minutes. `storm.js` turns each video picture into cloud height, cover and slope on the graphics card and draws 3D clouds from it. Height is an estimate: 6.5 °C per kilometer, counted from 271 + 29 cos² (latitude) kelvin, a usual sea temperature. A cyclone can also be seen on real daily pictures from the NOAA-20 satellite (NOAA-21 where one is missing), read from NASA GIBS, each placed at the pass time of about 1:30 PM local time and moved along the track in between. The pressure map and wind trails use the GFS maps in NOAA's public archive. New Red events since the last list are read from GDACS when the page opens.

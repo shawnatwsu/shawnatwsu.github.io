@@ -15,7 +15,7 @@ Run: python watch.py <folder> [--since 2026-01-01] [--lows 2026-12-20] [--minute
 <folder> ends up with storms.json and the clips. Whatever doesn't fit in the time is picked up by the next run.
 A storm whose clip fails is tried again on every run, and after three failures once a day, until it works."""
 import argparse, csv, datetime as D, io, json, math, os, pathlib, re, subprocess, time
-import clips, heat, ocean, twisters
+import clips, heat, little, ocean, twisters
 
 HERE = pathlib.Path(__file__).resolve().parent; DAY = 86400; UTC = D.timezone.utc; NOW = time.time(); LIMIT = 450e6
 IB = 'https://www.ncei.noaa.gov/data/international-best-track-archive-for-climate-stewardship-ibtracs/v04r01/access/csv/ibtracs.last3years.list.v04r01.csv'
@@ -188,7 +188,7 @@ def main():
     for find in (lambda: cyclones(at(o.since, 21), old), lambda: floods(at(o.since, 21)), lambda: deeplows(at(o.lows, 9), old), lambda: tornadoes(at(o.since, 200)), lambda: hot(at(o.since, 45))):
         try:
             for e in find():
-                k = str(e['id']); S[k] = {**e, **{q: v for q, v in S.get(k, {}).items() if q in ('clip', 'miss', 'again')}}
+                k = str(e['id']); S[k] = {**e, **{q: v for q, v in S.get(k, {}).items() if q in ('clip', 'miss', 'again', 't')}}
         except Exception as x: bad += 1; print('  one source did not answer:', type(x).__name__, str(x)[:200])
     if bad == 5: raise SystemExit('nothing answered; the last list stays up')
     history.merge(S, out); sea_new = False
@@ -202,7 +202,7 @@ def main():
     for e in S.values():
         if e.get('live') and NOW - e['b'] > (4.5 if e['kind'] == 'HW' else 1.5) * DAY: del e['live']  # temperature maps come out two or three days late
 
-    def save(): J.write_text(json.dumps(dict(heat=have.get('heat'), made=D.datetime.now(UTC).isoformat()[:16] + 'Z', storms=sorted(S.values(), key=lambda e: e['a'])), separators=(',', ':')), 'utf8')
+    def save(): J.write_text(json.dumps(dict(heat=have.get('heat'), sea=have.get('sea'), made=D.datetime.now(UTC).isoformat()[:16] + 'Z', storms=sorted(S.values(), key=lambda e: e['a'])), separators=(',', ':')), 'utf8')
     def tell(new):  # the workflow only publishes when something changed; said after every clip, so a run that is cut short still counts
         if os.environ.get('GITHUB_OUTPUT'): open(os.environ['GITHUB_OUTPUT'], 'a').write('changed=' + ('true' if new else 'false') + '\n')
     save(); tell(sea_new); print(len(S), 'events,', sum(bool(e.get('live')) for e in S.values()), 'going on now')
@@ -223,6 +223,8 @@ def main():
     for e in sorted((e for e in S.values() if e.get('clip')), key=lambda e: (bool(e.get('past')), e['a'])):  # the free host has room for about a gigabyte; the oldest storms of the list then keep only their small clip, the ones that made history last
         if sum(f.stat().st_size for f in out.glob('*.mp4')) < LIMIT: break
         (out / (e['clip']['f'] + '.mp4')).unlink(missing_ok=True); e['clip']['small'] = True
+    try: have['sea'] = little.make(list(S.values()), out, {**{str(e['id']): e.get('t') for e in before}, 'ocean': have.get('sea')})  # the small moving pictures that ride above the train
+    except Exception as x: print('  no little pictures:', type(x).__name__, str(x)[:200])
     save(); print('done,', round(sum(f.stat().st_size for f in out.glob('*.mp4')) / 1e6), 'MB of clips,', round((time.time() - NOW) / 60, 1), 'minutes')
     same = lambda L: json.dumps(sorted(L, key=lambda e: str(e['id'])), sort_keys=True)
     tell(sea_new or same(before) != same(list(S.values()))); left = [e['name'] for e in S.values() if e['kind'] not in ('TO', 'HW') and not e.get('clip')]; print('every storm and flood has its clip' if not left else f'{len(left)} still without a clip: ' + ', '.join(left))

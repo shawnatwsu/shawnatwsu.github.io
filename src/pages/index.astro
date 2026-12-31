@@ -1,24 +1,26 @@
 ---
 import '../home/hub.css';
-import { projects, groups } from '../home/hub.js';
-const title = 'Shawn Preston · Climate, weather and GIS', description = 'Climate, weather and GIS projects by Shawn Preston, on a live globe you can spin.';
+import { projects as every, groups } from '../home/hub.js';
+const projects = every.filter(p => !p.own);
+const title = 'Shawn Preston · Climate, weather and GIS', description = 'The newest big weather events around the world on a live globe, and climate, weather and GIS projects by Shawn Preston.';
 const pages = [['Research', '/research.html'], ['Maps', '/portfolio.html'], ['About', '/about.html']];
 const slim = projects.map(({ links, data, say, when, from, ...p }) => p);
 ---
 <!doctype html><html lang="en"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/><title>{title}</title><meta name="description" content={description}/><meta name="theme-color" content="#030506"/><link rel="canonical" href="https://shawnatwsu.github.io/"/><link rel="icon" href="data:,"/>
-<link rel="preconnect" href="https://fonts.googleapis.com"/><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;500;600&display=swap"/></head>
+<link rel="stylesheet" href="/storm-train/train.css"/><link rel="preconnect" href="https://fonts.googleapis.com"/><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;500;600&display=swap"/></head>
 <body>
 <a class="skip" href="#projects">Skip to the projects</a>
 <canvas id="gl" aria-hidden="true"></canvas><div id="shade" aria-hidden="true"></div><div id="marks"></div>
-<header><a class="name" href="/">Shawn Preston</a><nav aria-label="Pages">{pages.map(([l, h]) => <a href={h}>{l}</a>)}<button type="button" data-open="contact">Contact</button></nav><button type="button" id="menu" data-open="contact">Menu</button></header>
+<header><a class="name" href="/">Shawn Preston</a><a class="ride" href="/storm-train/#week"><i></i>Storm Train</a><nav aria-label="Pages">{pages.map(([l, h]) => <a href={h}>{l}</a>)}<button type="button" data-open="contact">Contact</button></nav><button type="button" id="menu" data-open="contact">Menu</button></header>
 <main>
-<section id="say"><h1>Having fun with weather, climate and maps</h1><p id="lead">Some of this was my thesis at WSU, some I did with NOAA, and some I made just because I enjoy it. Give the globe a spin, or <button type="button" id="luck">surprise me</button>.</p>
+<section id="train" aria-label="Storm Train, the newest big weather events"></section>
+<section id="say"><h1>Having fun with weather, climate and maps</h1><p id="lead">Some of this was my thesis at WSU, some I did with NOAA, and some I made just because I enjoy it. <span class="spin">Give the globe a spin, or <button type="button" id="luck">surprise me</button>.</span> There's also <a id="year" href="/storm-train/#2026">2026 in a minute</a>.</p>
 <div class="seg" role="group" aria-label="Show"><button type="button" data-group="" aria-pressed="true">All</button>{Object.entries(groups).map(([k, n]) => <button type="button" data-group={k} aria-pressed="false"><i class={k}></i>{n}</button>)}</div></section>
-<section id="projects" aria-label="Projects" tabindex="-1"><button type="button" class="go back" aria-label="Earlier in the list" hidden>←</button><button type="button" id="north" title="Back to where the globe started" aria-label="Recenter the globe"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="12" cy="12" r="10.6" fill="none" stroke="currentColor" stroke-opacity=".5" stroke-width="1.4"/><path d="M12 3.6 15 12H9z" fill="#ff6b4a"/><path d="M12 20.4 9 12h6z" fill="currentColor"/></svg><span>Recenter</span></button><ul id="strip">
+<section id="projects" aria-label="My other projects" tabindex="-1"><h2 class="tag">My other projects</h2><button type="button" class="go back" aria-label="Earlier in the list" hidden>←</button><button type="button" id="north" title="Back to where the globe started" aria-label="Recenter the globe"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="12" cy="12" r="10.6" fill="none" stroke="currentColor" stroke-opacity=".5" stroke-width="1.4"/><path d="M12 3.6 15 12H9z" fill="#ff6b4a"/><path d="M12 20.4 9 12h6z" fill="currentColor"/></svg><span>Recenter</span></button><ul id="strip">
 {projects.map(p => <li data-id={p.id} data-group={p.group}><a class="tile" href={p.links[0][1]}><img src={`/media/hub/${p.id}.webp`} alt="" width="168" height="92" decoding="async"/><span><i class={p.group}></i>{p.short || p.name}</span></a>
 <article class="card" aria-label={p.name}><a class="pic" href={p.links[0][1]} tabindex="-1"><img src={`/media/hub/${p.id}.webp`} alt={`Picture from ${p.name}`} loading="lazy"/></a><div class="words"><p class="meta"><i class={p.group}></i>{groups[p.group]}, {p.when}{p.from && <b>{p.from}</b>}</p><h2>{p.name}</h2><p>{p.say}</p><p class="links">{p.links.map(([l, h], i) => <a class={i ? 'more' : 'main'} href={h}>{l}</a>)}</p>{p.data && <p class="data">Data: {p.data}</p>}</div></article></li>)}
 </ul><button type="button" class="go on" aria-label="Later in the list">→</button></section>
-<aside id="panel" aria-live="polite" hidden><div class="bar"><button type="button" id="prev" aria-label="Previous project">←</button><button type="button" id="next" aria-label="Next project">→</button><button type="button" id="close" aria-label="Close">Close</button></div><div id="slot"></div></aside>
+<aside id="panel" aria-live="polite" hidden><div class="bar"><button type="button" id="prev" aria-label="Previous">←</button><button type="button" id="next" aria-label="Next">→</button><button type="button" id="close" aria-label="Close">Close</button></div><div id="slot"></div></aside>
 <p id="src"><span id="now"></span> <button type="button" data-open="sources">Sources</button></p>
 </main>
 <dialog id="contact" aria-label="Contact"><form method="dialog"><button class="x">Close</button></form><h2 class="only-large">Contact</h2><h2 class="only-small">Menu</h2><ul><li class="only-small">{pages.map(([l, h]) => <a href={h}>{l}</a>)}</li><li><a href="mailto:shawnxpreston@gmail.com">shawnxpreston@gmail.com</a></li><li><a href="https://www.linkedin.com/in/shawnprestonms/">LinkedIn</a></li><li><a href="https://github.com/shawnatwsu">GitHub</a></li></ul></dialog>
@@ -26,11 +28,12 @@ const slim = projects.map(({ links, data, say, when, from, ...p }) => p);
 <dl><dt>The Americas and the Pacific</dt><dd id="s-goes">The newest picture from the <a href="https://www.star.nesdis.noaa.gov/goes/">NOAA GOES-East and GOES-West satellites</a>. The time shown is when NOAA posted it, a little after it was taken. At night it shows clouds in infrared over a fixed picture of city lights.</dd>
 <dt>The rest of the world</dt><dd id="s-yest">Yesterday's picture from the NOAA-20 satellite, through <a href="https://nasa-gibs.github.io/gibs-api-docs/">NASA GIBS</a>. Where it has no picture, NASA's Blue Marble, a cloud-free map that is not from today.</dd>
 <dt>Night</dt><dd>City lights are NASA's Black Marble, from 2016. The line between day and night is worked out from the time on your device. The night side is dimmed so it stands out.</dd>
+<dt>The train and the glowing rings</dt><dd id="s-train">Big storms, heat waves, tornado days and floods from the last few days, from <a href="https://www.noaa.gov/">NOAA</a>, the National Weather Service and <a href="https://www.gdacs.org/">GDACS</a>. The list is remade every six hours. The little moving pictures are real: weather satellite clips from NOAA, Japan and Korea (some contain modified EUMETSAT Meteosat data), and NOAA's maps of heat and sea warmth. Winds and pressure of winter storms come from NOAA's weather model. Everything is on <a href="/storm-train/">Storm Train</a>, with its sources.</dd>
 <dt>Earthquakes and fires</dt><dd><a href="https://earthquake.usgs.gov/earthquakes/feed/">USGS</a>, magnitude 2.5 and up, the last 24 hours. <a href="https://eonet.gsfc.nasa.gov/">NASA EONET</a>, wildfires still open from the last 20 days. They show when you pick NEXUS or WildfireIQ.</dd>
 <dt>Where the globe starts</dt><dd>Over your part of the world, going by the time zone set on your device. No address, no IP address, and it isn't sent anywhere.</dd>
 <dt>Borders</dt><dd><a href="https://www.census.gov/geographies/mapping-files/time-series/geo/cartographic-boundary.html">US Census Bureau</a> and <a href="https://github.com/nvkelso/natural-earth-vector">Natural Earth</a>.</dd></dl>
 <p>The data behind each project, and how this page works, are written up <a href="https://github.com/shawnatwsu/shawnatwsu.github.io#readme">on GitHub</a>.</p><p>This is a personal site, made for fun. It is not run or endorsed by any of these agencies.</p></dialog>
 <script type="application/json" id="hub" set:html={JSON.stringify(slim)}></script>
-<script is:inline src="/storm-train/zones.js"></script>
+<script is:inline src="/storm-train/zones.js"></script><script is:inline src="/storm-train/train.js"></script>
 <script>import '../home/main.js';</script>
 </body></html>

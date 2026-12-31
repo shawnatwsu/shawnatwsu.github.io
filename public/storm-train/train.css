@@ -1,0 +1,21 @@
+/* the train of new events, shared by the home page and Storm Train */
+:where(:root){--k:1}
+.train{--ink:#eef1ee;position:relative;height:calc(152px*var(--k));user-select:none;-webkit-user-select:none;font-variant-numeric:tabular-nums}
+.train .line{position:absolute;inset:calc(-14px*var(--k)) 0 0;overflow:hidden;touch-action:pan-y;cursor:grab;-webkit-mask-image:linear-gradient(90deg,#0000,#000 26px,#000 calc(100% - 110px),#0000 calc(100% - 50px));mask-image:linear-gradient(90deg,#0000,#000 26px,#000 calc(100% - 110px),#0000 calc(100% - 50px))}.train .line.drag{cursor:grabbing}
+.train .rail{position:absolute;left:0;right:0;bottom:calc(5px*var(--k));height:2px;background:linear-gradient(90deg,#8fa3ab00,#a9bcc3 8%,#a9bcc3 92%,#8fa3ab00);box-shadow:0 3px 0 -1px #46555c}
+.train .set{position:absolute;left:0;bottom:calc(7px*var(--k));display:flex;align-items:flex-end;will-change:transform}.train ol{display:flex;align-items:flex-end;list-style:none;margin:0;padding:0 calc(120px*var(--k)) 0 0}.train li{flex:none;display:flex;align-items:flex-end}
+.train .eng,.train .car{position:relative;display:block;color:var(--ink);text-align:left;text-decoration:none;font:inherit;background:none;border:0;padding:0;cursor:pointer;-webkit-user-drag:none}
+.train .eng{width:calc(300px*var(--k));height:calc(68px*var(--k))}.train .eng svg{position:absolute;left:0;bottom:calc(6px*var(--k));width:100%;height:auto;overflow:visible}
+.train .eng span{position:absolute;left:35%;right:10px;bottom:calc(17px*var(--k));line-height:1.1;white-space:nowrap}.train .eng b{display:block;font-weight:600;font-size:calc(21px*var(--k));letter-spacing:-.01em}.train .eng small{display:block;margin-top:2px;font-size:max(12.5px,calc(14px*var(--k)));color:#ffc98a}
+.train .car{--c:#cfe6ff;margin-left:calc(11px*var(--k));padding-top:calc(88px*var(--k));transition:opacity .4s}
+.train .car .box{position:relative;display:block;min-width:calc(196px*var(--k));margin-bottom:calc(6px*var(--k));padding:calc(6px*var(--k)) calc(16px*var(--k)) calc(9px*var(--k));border-radius:9px 9px 5px 5px;background:linear-gradient(#263238,#151e23 46%,#0e1519);box-shadow:inset 0 1px #ffffff52,inset 0 -2.5px var(--c),inset 0 0 0 1px #ffffff17,0 5px 12px #0009;white-space:nowrap;transition:background .3s}
+.train .car b{display:block;font-weight:600;font-size:max(14px,calc(15.5px*var(--k)));line-height:1.28}.train .car small{display:block;font-size:max(12.5px,calc(13.5px*var(--k)));line-height:1.3;color:#c3cdcb}.train .car small em{font-style:normal;font-weight:600;color:var(--c)}
+.train canvas{position:absolute;left:50%;bottom:calc(48px*var(--k));width:calc(164px*var(--k));height:calc(106.2px*var(--k));transform:translateX(-50%);pointer-events:none;opacity:0;transition:opacity .8s}.train canvas.on{opacity:1}
+.train .car::before{content:"";position:absolute;right:100%;bottom:calc(16px*var(--k));width:calc(11px*var(--k));height:4px;background:#5d6d74}
+.train .car.sel .box,.train .car:hover .box,.train .car:focus-visible .box{background:linear-gradient(#40525b,#23313a 46%,#17222a)}
+.train u{position:absolute;bottom:0;width:calc(13px*var(--k));height:calc(13px*var(--k));border-radius:50%;background:conic-gradient(#0b1013 0 12%,#7f9199 12% 16%,#0b1013 16% 62%,#7f9199 62% 66%,#0b1013 66%);box-shadow:0 0 0 1.5px #97a8af,inset 0 0 0 1.5px #0b1013;text-decoration:none}
+.train u:nth-of-type(1){left:14px}.train u:nth-of-type(2){left:calc(14px + 18px*var(--k))}.train u:nth-of-type(3){right:calc(14px + 18px*var(--k))}.train u:nth-of-type(4){right:14px}
+.train :focus-visible{outline:2px solid #fff;outline-offset:3px;border-radius:9px}
+.train .stay{position:absolute;z-index:2;right:16px;bottom:calc(20px*var(--k));width:34px;height:34px;border-radius:50%;border:1.5px solid #ffffff59;background:#030506d9;color:var(--ink);display:grid;place-items:center;padding:0;cursor:pointer}.train .stay::after{content:"";position:absolute;inset:-6px}.train .stay:hover{border-color:#fff}.train .stay svg{display:block}
+.train.still .line{-webkit-mask-image:none;mask-image:none;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}.train.still .set{transform:none!important;padding-left:18px}.train.still .stay{display:none}
+@media (forced-colors:active){.train .box{border:1px solid}}

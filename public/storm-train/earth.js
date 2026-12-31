@@ -87,7 +87,7 @@ const EARTH = (() => {
   })().catch(x => { delete shapes[e.kind + e.id]; throw x; });
   /* the diary: tracks saved with the page, shown at once, plus any cyclone or flood GDACS has rated Red since then */
   async function diary(first, now = Date.now()) {
-    const read = async f => { const r = await fetch(f, { cache: "no-cache" }); if (!r.ok) throw Error(f + " " + r.status); return r.json(); }, D = await read("clips/storms.json").catch(() => read("diary.json")), S = D.storms, have = new Set(S.map(s => s.id)); let fresh = true; S.sort((a, b) => b.a - a.a); first({ S: S.slice(), made: D.made });
+    const read = async f => { const r = await fetch(f, { cache: "no-cache" }); if (!r.ok) throw Error(f + " " + r.status); return r.json(); }, D = await read("clips/storms.json").catch(() => read("diary.json")), S = D.storms, have = new Set(S.map(s => s.id)); let fresh = true; S.sort((a, b) => b.a - a.a); first({ S: S.slice(), made: D.made, sea: D.sea });
     try { for (const f of await search("TC;FL", Date.parse(D.made) - 5 * 864e5, now + 864e5, "Red")) { const e = tidy(f); if (!have.has(e.id)) { have.add(e.id); S.push({ ...e, a: e.a / 1000, b: e.b / 1000, track: null }); } } } catch (x) { fresh = false; console.warn("diary", x.message); }
     return { S: S.sort((a, b) => b.a - a.a), made: D.made, fresh };
   }
