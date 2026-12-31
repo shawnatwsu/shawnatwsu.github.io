@@ -3,6 +3,7 @@
   storms, floods   the satellite clip. Brightness there is temperature (see clips.py); here it becomes how solid the cloud is, so clear sky
                    drops out and cold cloud stays. The view follows the storm along its track.
   heat waves       how far each day's high was above normal, over a faint shape of the land
+  cold waves       how far each day's low was below normal, in blue
   tornado days     the surveyed paths, one after another
   El Nino          how much warmer than normal the Pacific was, week by week
 
@@ -13,7 +14,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 N, W, H, WIDE = 20, 176, 114, 27  # pictures in a strip, their size, and how many degrees of longitude one shows at the equator
-WARM = [(0, (255, 214, 120)), (.3, (255, 160, 70)), (.6, (240, 84, 52)), (1, (196, 28, 92))]; EF = ['#8f88ff', '#b97dff', '#ee6fe0', '#ff86a8', '#ffc9a8', '#fff3df']
+WARM = [(0, (255, 214, 120)), (.3, (255, 160, 70)), (.6, (240, 84, 52)), (1, (196, 28, 92))]; COOL = [(0, (214, 238, 255)), (.3, (138, 196, 255)), (.6, (70, 128, 240)), (1, (104, 74, 214))]; EF = ['#8f88ff', '#b97dff', '#ee6fe0', '#ff86a8', '#ffc9a8', '#fff3df']
 soft = lambda x: x * x * (3 - 2 * x)
 yy, xx = np.mgrid[0:H, 0:W]; ROUND = soft(np.clip(1.1 - np.hypot((xx - W / 2 + .5) / (W / 2), (yy - H / 2 + .5) / (H / 2)), 0, .4) / .4)
 
@@ -30,8 +31,8 @@ def cut(a, box, view, how=Image.BICUBIC):
     X = X0 + (xx + .5) / W * (X1 - X0); Y = Y1 - (yy + .5) / H * (Y1 - Y0); d = np.minimum.reduce([X - x0, x1 - X, (Y - y0) * 1.3, (y1 - Y) * 1.3]) / (X1 - X0); return g, soft(np.clip(d / .16, 0, 1))
 
 
-def warm(v):
-    k = [q[0] for q in WARM]; return np.stack([np.interp(v, k, [q[1][c] for q in WARM]) for c in range(3)], -1)
+def warm(v, L=WARM):
+    k = [q[0] for q in L]; return np.stack([np.interp(v, k, [q[1][c] for q in L]) for c in range(3)], -1)
 
 
 def film(e, out):
@@ -49,7 +50,7 @@ def heat(e, out):
     P = np.asarray(Image.open(out / (e['pic'] + '.png')).convert('RGB')); D = len(e['d']); P = P.reshape(D, -1, P.shape[1], 3); x0, y0, x1, y1 = e['box']; la, lo = (y0 + y1) / 2, (x0 + x1) / 2; k = math.cos(math.radians(la)); high = max(y1 - y0, (x1 - x0) * k * H / W); wide = high * W / H / k; view = lo - wide / 2, la - high / 2, lo + wide / 2, la + high / 2
     for n in range(N):
         t = n / (N - 1) * (D - 1); i = int(t); j = min(D - 1, i + 1); f = t - i; land, edge = cut((P[i, ..., 2] > 0) * 1., e['box'], view); up = np.where(P[..., 2] > 0, P[..., 0] / 255 * 45 - 15, 0); u, _ = cut(up[i] * (1 - f) + up[j] * f, e['box'], view); v = np.clip((u - 2) / 14, 0, 1); a = np.clip((u - 1.5) / 5, 0, 1)
-        yield warm(v) * a[..., None] + 150 * (1 - a[..., None]), np.clip(land, 0, 1) * (.2 + .75 * a) * edge
+        yield warm(v, COOL if e['kind'] == 'CS' else WARM) * a[..., None] + 150 * (1 - a[..., None]), np.clip(land, 0, 1) * (.2 + .75 * a) * edge
 
 
 def paths(e, out):
@@ -85,7 +86,7 @@ def save(frames, f):
 def make(L, out, had=None, say=print):
     """Makes the strips that are missing or older than their event and drops the ones nobody needs. Each event gets t = [file, version]. Returns the ocean's."""
     out = pathlib.Path(out); had = had or {}; O = out / 'ocean.json'; o = json.loads(O.read_text('utf8')) if O.exists() else None; sizes = []; jobs = [(e, *q) for e in L for q in [
-        (e['clip']['f'], e['clip']['v'], film) if e.get('clip') else (e['pic'], [e['b'], len(e['d'])], heat) if e['kind'] == 'HW' and e.get('pic') else ('tornadoes-' + str(e['id']).lower(), [e['n'], e.get('b')], paths) if e['kind'] == 'TO' and not e.get('year') else None] if q]
+        (e['clip']['f'], e['clip']['v'], film) if e.get('clip') else (e['pic'], [e['b'], len(e['d'])], heat) if e['kind'] in ('HW', 'CS') and e.get('pic') else ('tornadoes-' + str(e['id']).lower(), [e['n'], e.get('b')], paths) if e['kind'] == 'TO' and not e.get('year') else None] if q]
     if o: jobs.append((o, 'ocean', o['last'], sea))
     for e, name, v, how in jobs:
         f = out / (name + '-t.webp'); old = had.get('ocean' if how is sea else str(e['id'])); e.pop('t', None)
