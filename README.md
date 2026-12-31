@@ -14,7 +14,8 @@ It is not run or endorsed by NOAA, NASA, USGS or any other agency named here. No
 | `/#work` | The other half: 16 projects as pictures circling the Earth. Spin the ring, or go straight to one with its name, such as `/#apples` |
 | `/storm-train/` | Storm Train, a live globe of the planet's clouds, storms, atmospheric rivers, temperature, wind, rivers, mountain snow and alerts |
 | `/storm-train/#week` | The week around the world: that week's events on the globe and on the train, one after the other with "Play the week", and every earlier week of the year |
-| `/storm-train/#2026` | A two-minute movie of 2026, made on 31 December 2026: replays recorded from Storm Train itself, next to real footage from the storms (`public/storm-train/2026.mp4`; sources under [The 2026 movie](#the-2026-movie)). The "2026 movie" button plays it on the home page |
+| `/storm-train/#2026` | The 2026 film, made on 31 December 2026: 15 minutes, one chapter per month, with replays recorded from Storm Train itself next to real footage from the storms. The "2026 movie" button plays it on the home page. A two-minute version sits in the same window. See [The 2026 movie](#the-2026-movie) |
+| `/storm-train/film.html` | Where every number, quote and clip in the film comes from |
 | `/atmospheric-symphony/` | Atmospheric Symphony, live weather played as music |
 | `/research.html` | An apple's year, 50 climate model runs and 21 cities, from the WSU thesis and the work with NOAA |
 | `/portfolio.html` | Clips of the maps that move, and a table of still maps to push around and zoom into |
@@ -185,6 +186,14 @@ To add a project, add an entry to `src/home/hub.js`, put a small picture in `pub
 - **Biggest storms.** The list and the satellite clips are made by the storm watcher (below). The page reads `clips/storms.json`, and `diary.json` if that is missing. A storm's clip is fetched only when someone taps the storm: about 4 MB on a computer, 1 to 2 MB on a phone. If the connection drops, the page tries up to five times and carries on where it stopped. The video wakes up again after the phone was locked, and a page left open reads the list again after 15 minutes. `storm.js` turns each video picture into cloud height, cover and slope on the graphics card and draws 3D clouds from it. Height is an estimate: 6.5 °C per kilometer, counted from 271 + 29 cos² (latitude) kelvin, a usual sea temperature. A cyclone can also be seen on real daily pictures from the NOAA-20 satellite (NOAA-21 where one is missing), read from NASA GIBS, each placed at the pass time of about 1:30 PM local time and moved along the track in between. The pressure map and wind trails use the GFS maps in NOAA's public archive. New Red events since the last list are read from GDACS when the page opens.
 
 ## The 2026 movie
+
+**The film** runs 14 minutes 59 seconds. It is cut into twelve files, one per month (1280 by 720, 191 MB together), on their own branch, `film-2026`. `pages.yml` adds them to the site when it is built, so this branch stays small. `public/storm-train/film.js` is the player: one month after another in the same video element, a button for each month, and up to four new tries if the connection drops. Sound is on, unless the browser only allows a silent start. Every source is on [film.html](https://shawnatwsu.github.io/storm-train/film.html).
+
+The scientists in it are short written quotes from NASA and NOAA pages. Nobody quoted or credited has endorsed the film. The captions say that El Niño tilts the odds and is not shown to have caused any single storm.
+
+To play the film on your own computer, build the site and copy the branch's files into `dist/storm-train/film/`.
+
+**The two-minute version** is `public/storm-train/2026.mp4`. The rest of this section is about that one.
 
 The space scenes are Storm Train's own replays, recorded frame by frame. The ground scenes are real footage, cut, steadied and slightly darkened. The small globe shows where each clip was filmed, with that storm's satellite or radar picture from the same day. The clip from the Hoh River has no storm picture beside it, because Storm Train has no replay for that day.
 
