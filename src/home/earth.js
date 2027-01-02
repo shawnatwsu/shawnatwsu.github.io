@@ -64,7 +64,7 @@ export function createEarth(canvas, { calm = false, small = false, saver = false
   function area(names, color, lit = 1) {
     if (ring) { scene.remove(ring); ring.geometry.dispose(); ring.material.dispose(); ring = null; }
     if (!names) { goal.dim = 0; return; }
-    const keys = names === 'US' ? Object.keys(STATES) : names.split(' '), rs = keys.flatMap(k => STATES[k]);
+    const keys = names === 'US' ? Object.keys(STATES) : names.split(' '), rs = keys.flatMap(k => STATES[k] || []); if (!rs.length) { goal.dim = 0; return; }
     ctx.fillStyle = '#000'; ctx.fillRect(0, 0, 2048, 1024); ctx.fillStyle = ctx.strokeStyle = `rgb(${lit * 255} 0 0)`; ctx.lineWidth = 3; ctx.beginPath();
     for (const r of rs) { for (let i = 0; i < r.length; i += 2) ctx[i ? 'lineTo' : 'moveTo']((r[i] / 100 - BOX[0]) / (BOX[2] - BOX[0]) * 2048, (BOX[3] - r[i + 1] / 100) / (BOX[3] - BOX[1]) * 1024); ctx.closePath(); }
     ctx.fill(); ctx.stroke(); maskTex.needsUpdate = true; U.mask.value = maskTex; goal.dim = 1;
@@ -85,6 +85,18 @@ export function createEarth(canvas, { calm = false, small = false, saver = false
     fragmentShader: 'uniform vec3 color;uniform float k;varying float y,s;void main(){gl_FragColor=vec4(mix(color,vec3(1.),pow(y,3.)*.45)*s*mix(.7,1.1,y),mix(.34,.97,y)*min(1.,k*2.));}' })); cols.renderOrder = 6; cols.frustumCulled = false; cols.visible = false; scene.add(cols); let colsGoal = 0;
   /* list: longitude, latitude, height from 0 to 1. Without a list they sink back into the ground */
   function columns(list, color) { colsGoal = list?.length ? 1 : 0; if (!colsGoal) return; const n = Math.min(COLS, list.length); for (let i = 0; i < n; i++) { at(list[i][0], list[i][1], 1.0005, tmp).toArray(foot.array, i * 3); tallness.array[i] = list[i][2]; } foot.needsUpdate = tallness.needsUpdate = true; post.instanceCount = n; cols.material.uniforms.color.value.set(color).convertLinearToSRGB(); cols.material.uniforms.k.value = calm ? 1 : 0; }
+
+  /* ---------- live warnings: the outline of each, lightly filled ---------- */
+  let warned = []; const X0 = new T.Color();
+  function outlines(list) {
+    for (const m of warned) { scene.remove(m); m.geometry.dispose(); m.material.dispose(); } warned = [];
+    for (const color of new Set((list || []).map(q => q.color))) for (const faint of [true, false]) {
+      const L = list.filter(q => q.color === color && !!q.faint === faint && q.R.length), P = [], I = []; if (!L.length) continue;
+      for (const r of L.flatMap(q => q.R)) { const o = r.slice(0, -1), n = P.length / 3, c = o.map(([x, y]) => new T.Vector2(x, y)); for (const [x, y] of o) { const p = at(x, y, 1.0017); P.push(p.x, p.y, p.z); } for (const t of T.ShapeUtils.triangulateShape(c, [])) I.push(t[0] + n, t[1] + n, t[2] + n); }
+      const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setIndex(I); const m = new T.Mesh(g, new T.MeshBasicMaterial({ color: X0.set(color).convertLinearToSRGB(), transparent: true, opacity: 0, depthWrite: false, side: T.DoubleSide, toneMapped: false })); m.renderOrder = 4; m.userData.k = faint ? .05 : .24; scene.add(m);
+      warned.push(m, line(strips(L.flatMap(q => q.R.map(r => r.flatMap(([x, y]) => [x * 100, y * 100]))), 1.0019), color, faint ? 1.4 : 2.8, faint ? .5 : 1, 5));
+    }
+  }
 
   /* ---------- pictures ---------- */
   const photo = (url, key) => new Promise((ok, no) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => { const t = new T.Texture(i); t.colorSpace = T.NoColorSpace; t.anisotropy = 4; if (key === 'day' || key === 'night' || key === 'yest') { t.generateMipmaps = false; t.minFilter = T.LinearFilter; t.wrapS = T.RepeatWrapping; } t.needsUpdate = true; const old = U[key].value; U[key].value = t; if (old !== blank) old.dispose(); ok(); }; i.onerror = () => no(Error(key)); i.src = url; });
@@ -143,9 +155,10 @@ export function createEarth(canvas, { calm = false, small = false, saver = false
   function frame(now) {
     requestAnimationFrame(frame); const dt = Math.min(.1, (now - last) / 1000 || .016); last = now;
     if (to) { const q = clamp((now - t0) / span, 0, 1), e = ease(q); for (const k of ['lon', 'lat', 'd', 'sx', 'sy']) v[k] = from[k] + (to[k] - from[k]) * e; v.d += Math.sin(Math.PI * q) * to.hop; if (q >= 1) { v.lon = ((v.lon + 180) % 360 + 360) % 360 - 180; to = null; idle = 0; } }
-    else { if (Math.abs(spin[0]) + Math.abs(spin[1]) > .01) { v.lon += spin[0] * dt; v.lat = clamp(v.lat + spin[1] * dt, -75, 80); spin[0] *= Math.exp(-dt * 3.2); spin[1] *= Math.exp(-dt * 3.2); idle = 0; } else if (!calm && !held && !ring_.goal) { idle += dt; if (idle > 1) v.lon += Math.cos((idle - 1) * .16) * .55 * dt; } }
+    else { if (Math.abs(spin[0]) + Math.abs(spin[1]) > .01) { v.lon += spin[0] * dt; v.lat = clamp(v.lat + spin[1] * dt, -75, 80); spin[0] *= Math.exp(-dt * 3.2); spin[1] *= Math.exp(-dt * 3.2); idle = 0; } else if (!calm && !held && !ring_.goal) { idle += dt; if (idle > 1) v.lon += Math.cos((idle - 1) * .16) * .55 * dt * clamp((v.d - 1.5) / 1.5, 0, 1); /* up close the sway would carry the place off the screen */ } }
     const k = calm ? 1 : 1 - Math.exp(-dt * 3.4); for (const a of ['x', 'y', 'z', 'w']) U.on.value[a] += (goal.on[a] - U.on.value[a]) * k; U.nightOn.value += (goal.nightOn - U.nightOn.value) * k; U.dim.value += (goal.dim - U.dim.value) * k; pts.material.uniforms.on.value += (ptsGoal - pts.material.uniforms.on.value) * k;
     const c = cols.material.uniforms; c.k.value += (colsGoal - c.k.value) * k; cols.visible = c.k.value > .01; c.wide.value = .0066 * (v.d - 1); c.unit.value = Math.min(.1, .13 * (v.d - 1));
+    for (const m of warned) if (m.userData.k) m.material.opacity = m.userData.k * (calm ? 1 : .7 + .3 * Math.sin(now / 420));
     place(); circle(dt, now); R.render(scene, cam); tick();
   }
   const tmp = new T.Vector3(); const project = (lon, lat, tall = 0) => { at(lon, lat, 1.002, tmp); const seen = tmp.dot(cam.position) > 1.012; if (tall) tmp.multiplyScalar(1 + tall * cols.material.uniforms.unit.value * cols.material.uniforms.k.value); tmp.project(cam); return { x: (tmp.x + 1) / 2 * W, y: (1 - tmp.y) / 2 * H, seen }; };
@@ -163,5 +176,5 @@ export function createEarth(canvas, { calm = false, small = false, saver = false
   canvas.addEventListener('wheel', e => { e.preventDefault(); if (ring_.goal) { const t = performance.now(); if (t - (ring_.last || 0) > 260 && Math.abs(e.deltaY) + Math.abs(e.deltaX) > 4) { ring_.last = t; canvas.dispatchEvent(new CustomEvent('turn', { detail: e.deltaY + e.deltaX > 0 ? 1 : -1 })); } return; } to = null; v.d = clamp(1 + (v.d - 1) * Math.exp(clamp(e.deltaY, -120, 120) * .0011), 1.35, 5.6); }, { passive: false });
   addEventListener('resize', resize); setInterval(() => at(...sunAt(), 1, U.sun.value), 6e4);
   resize(); requestAnimationFrame(frame);
-  return { ring: { orbit, only, bring, show(on) { ring_.goal = on ? 1 : 0; ring_.front = null; if (on) pictures(); else ring_.held = false; } }, fly, area, points, columns, load, project, got, zoom: k => { to = null; const d = clamp(1 + (v.d - 1) * k, 1.35, 5.6); fly(v.lon, v.lat, d, v.sx, v.sy, 500); }, turn: (x, y) => { to = null; spin = [x, y]; }, each: f => { tick = f; }, view: v, cut: (lon, lat, d, sx, sy) => { Object.assign(v, { lon, lat, d, sx, sy }); to = null; } };
+  return { ring: { orbit, only, bring, show(on) { ring_.goal = on ? 1 : 0; ring_.front = null; if (on) pictures(); else ring_.held = false; } }, fly, area, points, columns, outlines, load, project, got, zoom: k => { to = null; const d = clamp(1 + (v.d - 1) * k, Math.min(1.35, v.d), 5.6); fly(v.lon, v.lat, d, v.sx, v.sy, 500); }, turn: (x, y) => { to = null; spin = [x, y]; }, each: f => { tick = f; }, view: v, cut: (lon, lat, d, sx, sy) => { Object.assign(v, { lon, lat, d, sx, sy }); to = null; } };
 }

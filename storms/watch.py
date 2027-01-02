@@ -3,7 +3,7 @@
 What counts as big, always by the same rules:
   cyclones   every tropical cyclone GDACS rated Orange or Red, and every one that reached Category 4 (113 knots) even if it stayed at sea
   Atlantic   every hurricane, and every named storm that crossed a coast with winds of 34 knots or more
-  floods     every flood GDACS rated Red
+  floods     every flood GDACS rated Red; in the United States every flash flood emergency, and flash flood warnings inside the highest flood risk of the day (flash.py)
   tornadoes  days in the United States with 30 or more surveyed tornadoes, one rated EF4 or EF5, three or more people killed, or 20 or more injured (twisters.py)
   heat       a week with highs far above normal over an area at least the size of Alaska, or California where it reached 104 F (heat.py)
   cold       a week with lows far below normal over an area at least the size of Alaska, or California where it doesn't normally freeze (heat.py)
@@ -19,7 +19,7 @@ Run: python watch.py <folder> [--since 2026-01-01] [--lows 2026-12-20] [--minute
 <folder> ends up with storms.json and the clips. Whatever doesn't fit in the time is picked up by the next run.
 A storm whose clip fails is tried again on every run, and after three failures once a day, until it works."""
 import argparse, csv, datetime as D, io, json, math, os, pathlib, re, subprocess, time
-import alarms, clips, gauges, heat, little, ocean, twisters
+import alarms, clips, flash, gauges, heat, little, ocean, twisters
 
 HERE = pathlib.Path(__file__).resolve().parent; DAY = 86400; UTC = D.timezone.utc; NOW = time.time(); LIMIT = 450e6
 IB = 'https://www.ncei.noaa.gov/data/international-best-track-archive-for-climate-stewardship-ibtracs/v04r01/access/csv/ibtracs.last3years.list.v04r01.csv'
@@ -151,8 +151,8 @@ def deeplows(since, old):
 
 def window(e):
     """The days a clip shows: up to five and a half, around the storm's peak, or up to now while it is still going."""
-    if e['kind'] == 'FL': a, b = e['a'] - DAY, min(e['b'], e['a'] + 4 * DAY)
-    elif e['kind'] in ('WX', 'CW'):  # with the half day before it, at least two days long
+    if e['kind'] == 'FL' and not e.get('us'): a, b = e['a'] - DAY, min(e['b'], e['a'] + 4 * DAY)
+    elif e['kind'] in ('WX', 'CW') or e.get('us'):  # with the half day before it, at least two days long
         b = NOW if e.get('live') else e['b'] + DAY / 2; a = min(e['a'] - DAY / 2, b - 2 * DAY)
         if b - a > 5.5 * DAY: a, b = (b - 5.5 * DAY, b) if e.get('live') else ((a + b) / 2 - 2.75 * DAY, (a + b) / 2 + 2.75 * DAY)
     elif e.get('live'): b = NOW; a = max(e['a'], b - 5.5 * DAY)
@@ -206,12 +206,13 @@ def main():
             else: S[str(e['id'])].pop('live', None)
         return new
 
-    for find in (land, lambda: cyclones(at(o.since, 21), old), lambda: floods(at(o.since, 21)), lambda: deeplows(at(o.lows, 9), old), lambda: tornadoes(at(o.since, 200)), lambda: hot(at(o.since, 45)), lambda: cold(at(o.since, 45))):
+    flood = lambda: flash.floods(at(o.since, 9) if any(e['kind'] == 'FL' and e.get('us') for e in old) else min(utc('2026-01-01'), NOW - 9 * DAY), NOW, old)  # the first time, back to New Year's Day of 2026
+    for find in (land, flood, lambda: cyclones(at(o.since, 21), old), lambda: floods(at(o.since, 21)), lambda: deeplows(at(o.lows, 9), old), lambda: tornadoes(at(o.since, 200)), lambda: hot(at(o.since, 45)), lambda: cold(at(o.since, 45))):
         try:
             for e in find():
                 k = str(e['id']); S[k] = {**e, **{q: v for q, v in S.get(k, {}).items() if q in ('clip', 'miss', 'again', 't')}}
         except Exception as x: bad += 1; print('  one source did not answer:', type(x).__name__, str(x)[:200])
-    if bad == 7: raise SystemExit('nothing answered; the last list stays up')
+    if bad == 8: raise SystemExit('nothing answered; the last list stays up')
     try: gauges.save(out, json.loads(pings.read_text('utf8'))['L'], time.time())
     except Exception as x: print('  no new gauge readings:', type(x).__name__, str(x)[:200])
     history.merge(S, out); sea_new = False
