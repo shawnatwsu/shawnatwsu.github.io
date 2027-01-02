@@ -2,6 +2,8 @@
 import { createEarth } from './earth.js';
 import { createDials } from './gauges.js';
 import { createSiren } from './siren.js';
+import { createSwirly } from './swirly.js';
+import { ground, KINDS } from './ground.js';
 const $ = i => document.getElementById(i), root = document.documentElement, all = JSON.parse($('hub').textContent), items = new Map([...document.querySelectorAll('#strip li')].map(l => [l.dataset.id, l]));
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, small = () => matchMedia('(max-width:760px),(max-height:520px)').matches, COLOR = { air: '#7cc7ff', climate: '#ffb057', gis: '#8fe3a8' };
 let earth = null, picked = null, group = '', feed = {};
@@ -28,19 +30,19 @@ const dials = earth && createDials(earth, { calm, clock, marks: $('marks'), seat
 const back = ms => { const [a, b, d, x, y] = home(); earth?.fly(a, b, d, x, y, ms); };
 
 /* ---------- the glowing rings of live events ---------- */
-let rings = [], hot = null, pings = []; const measure = () => rings.forEach(q => { q.w = q.b.firstChild.offsetWidth; });
+let rings = [], hot = null, pings = [], soil = []; const dirt = e => !!KINDS[e.kind]; const measure = () => rings.forEach(q => { q.w = q.b.firstChild.offsetWidth; });
 document.fonts?.ready.then(measure); measure();
 let solid = [], bars = [], under = false;
-const blocks = () => { solid = ['train', 'alarm', 'say', 'dive', 'panel', 'north'].map(i => $(i)).filter(e => !e.hidden && getComputedStyle(e).visibility !== 'hidden').map(e => { const r = e.getBoundingClientRect(); return [r.left - 6, r.top - 6, r.right + 6, r.bottom + 6]; }); solid.push([0, 0, innerWidth, small() ? 52 : 60]); bars = [...document.querySelectorAll('header > *')].filter(e => e.offsetWidth).map(e => { const r = e.getBoundingClientRect(); return [r.left - 4, r.top - 4, r.right + 4, r.bottom + 4]; }); };
+const blocks = () => { solid = ['train', 'alarm', 'say', 'dive', 'panel', 'north', 'swirly', 'src'].map(i => $(i)).filter(e => !e.hidden && getComputedStyle(e).visibility !== 'hidden').map(e => { const r = e.getBoundingClientRect(); return [r.left - 6, r.top - 6, r.right + 6, r.bottom + 6]; }); solid.push([0, 0, innerWidth, small() ? 52 : 60]); bars = [...document.querySelectorAll('header > *')].filter(e => e.offsetWidth).map(e => { const r = e.getBoundingClientRect(); return [r.left - 4, r.top - 4, r.right + 4, r.bottom + 4]; }); };
 $('say').addEventListener('transitionend', () => blocks()); /* the heading fades out behind a card; its place is free once it has */
 const hits = (a, L) => L.some(b => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1]);
-const rank = e => e.kind === 'AL' ? 6 - e.lv : e.kind === 'NOW' ? -1 : 0; /* names of the big events first, then of the highest warnings; the other pings only say their name when touched */
+const rank = e => dirt(e) ? 6 - e.lv : e.kind === 'AL' ? 6 - e.lv : e.kind === 'NOW' ? -1 : 0; /* names of the big events first, then of the highest warnings; the other pings only say their name when touched */
 /* the six-hourly list's entry for the same floods: one mark is enough */
 const same = (a, e) => e.live && e.kind === 'FL' && e.us && e.land.includes(a.place);
 function draw() {
   const used = [], near = dials?.on || siren?.on; dials?.place(used, hits, solid); siren?.place(used, hits, [...solid, ...bars]);
   for (const q of [...rings].sort((a, b) => (b.e === hot) - (a.e === hot) || rank(a.e) - rank(b.e))) {
-    const s = earth.project(q.at.lon, q.at.lat), k = q.e.kind === 'AL' ? 7 : q.e.kind === 'NOW' ? 15 : 13, dot = [s.x - k, s.y - k, s.x + k, s.y + k], on = s.seen && !under && !hits(dot, solid) && !(siren?.on && (q.e.kind === 'NOW' || q.e.id === 'AL-us-' + siren.on)) && !(q.e !== hot && alarms.some(a => same(a, q.e))); q.b.classList.toggle('on', on); if (!on) continue; q.b.style.transform = `translate(${s.x.toFixed(1)}px,${s.y.toFixed(1)}px)`; q.b.classList.toggle('hot', q.e === hot);
+    const s = earth.project(q.at.lon, q.at.lat), k = q.e.kind === 'AL' || dirt(q.e) ? 7 : q.e.kind === 'NOW' ? 15 : 13, dot = [s.x - k, s.y - k, s.x + k, s.y + k], on = s.seen && !under && !hits(dot, solid) && !(siren?.on && (q.e.kind === 'NOW' || q.e.id === 'AL-us-' + siren.on)) && !(q.e !== hot && alarms.some(a => same(a, q.e))); q.b.classList.toggle('on', on); if (!on) continue; q.b.style.transform = `translate(${s.x.toFixed(1)}px,${s.y.toFixed(1)}px)`; q.b.classList.toggle('hot', q.e === hot);
     const R = [s.x + 14, s.y - 14, s.x + 18 + q.w, s.y + 14], L = [s.x - 18 - q.w, s.y - 14, s.x - 14, s.y + 14], ok = (q.left ? [L, R] : [R, L]).find(r => r[0] > 4 && r[2] < innerWidth - 4 && !hits(r, used) && !hits(r, solid)); q.left = ok ? ok === L : q.left; q.b.classList.toggle('left', !!q.left); const bare = !ok || near || (small() || q.e.lv === 3) && q.e !== hot; q.b.classList.toggle('bare', bare); if (!bare) used.push(ok); used.push(dot);
   }
 }
@@ -74,7 +76,7 @@ function dive(id, quiet) {
 }
 function rise(quiet) { if (!under) return; under = false; root.classList.remove('work'); earth.ring.show(false); pick(null); back(); if (!quiet) history.replaceState(null, '', location.pathname + location.search); quiet_(); say(); blocks(); }
 const shown = () => all.filter(p => !group || p.group === group);
-const step = n => { if (open_?.all || open_?.kind === 'NOW') return; if (open_) { const L = open_.kind === 'AL' ? pings : news, i = L.indexOf(open_); return ride(L[(i + n + L.length) % L.length]); } const L = shown(), i = L.findIndex(p => p.id === picked); earth.ring.bring(L[(i + n + L.length) % L.length].id); };
+const step = n => { if (open_?.all || open_?.kind === 'NOW') return; if (open_) { const L = open_.kind === 'AL' ? pings : dirt(open_) ? soil.filter(e => e.kind === open_.kind) : news, i = L.indexOf(open_); return ride(L[(i + n + L.length) % L.length]); } const L = shown(), i = L.findIndex(p => p.id === picked); earth.ring.bring(L[(i + n + L.length) % L.length].id); };
 function filter(g) { group = g; for (const b of document.querySelectorAll('button[data-group]')) b.setAttribute('aria-pressed', b.dataset.group === g); for (const l of items.values()) l.classList.toggle('off', !!g && l.dataset.group !== g); if (!earth) return; earth.ring.only(p => !g || all.find(q => q.id === p.id).group === g); earth.ring.bring(shown().some(p => p.id === picked) ? picked : shown()[0].id); }
 for (const b of document.querySelectorAll('button[data-group]')) b.addEventListener('click', () => filter(b.dataset.group));
 for (const a of document.querySelectorAll('.mine')) a.addEventListener('click', e => { if (!earth) return; e.preventDefault(); $('contact').close(); if (!under) dive(); });
@@ -104,8 +106,8 @@ function shut() { if (!open_) return; if (dials.on) { dials.clear(); earth.area(
 function leave() { quiet_(); const e = open_; shut(); if (e?.all) { say(); blocks(); back(); return; } hot = e; train.mark(e); say(); blocks(); if (e) look(e); }
 /* one event: the globe goes there and a card says what it was. Its button plays it on Storm Train */
 function ride(e) {
-  if (!earth) { board(e); location.href = '/storm-train/'; return; } if (e.kind === 'AL') return area(e); if (e.kind === 'NOW') return emergency(e); rise(); shut(); quiet_(); open_ = hot = e; const c = document.createElement('article'), [who, url] = T.from(e); c.className = 'card event'; c.style.setProperty('--c', T.color(e)); c.setAttribute('aria-label', T.name(e));
-  c.innerHTML = '<div class="pic"><canvas></canvas></div><div class="words"><p class="meta"><i></i><span></span></p><h2></h2><p class="what"></p><p class="links"><a class="main" href="/storm-train/#week">Watch it on Storm Train</a><a class="more" href="/storm-train/#week">This week</a></p><p class="data">Source: <a></a></p></div>';
+  if (!earth) { board(e); location.href = '/storm-train/'; return; } if (dirt(e)) return earthly(e); if (e.kind === 'AL') return area(e); if (e.kind === 'NOW') return emergency(e); rise(); shut(); quiet_(); open_ = hot = e; const c = document.createElement('article'), [who, url] = T.from(e); c.className = 'card event'; c.style.setProperty('--c', T.color(e)); c.setAttribute('aria-label', T.name(e));
+  c.innerHTML = '<div class="pic"><canvas></canvas></div><div class="words"><p class="meta"><i></i><span></span></p><h2></h2><p class="what"></p><p class="links"><a class="main" href="/storm-train/#week">Watch it on Greigo</a><a class="more" href="/storm-train/#week">This week</a></p><p class="data">Source: <a></a></p></div>';
   c.querySelector('.meta span').textContent = e.kind === 'EN' ? 'Ongoing' : e.live ? `${T.state(e, Date.now() / 1000)}, since ${T.md(e.a)}` : T.dates(e); c.querySelector('h2').textContent = T.name(e); c.querySelector('.what').textContent = T.say(e); const s = c.querySelector('.data a'); s.textContent = who; s.href = url; c.querySelector('.main').addEventListener('click', () => board(e));
   $('slot').replaceChildren(c); $('panel').hidden = false; $('panel').scrollTop = 0; root.classList.add('picked'); const img = train.film[news.indexOf(e)]; if (img) T.reel(c.querySelector('canvas'), img, calm); else c.querySelector('.pic').remove(); train.mark(e); train.show(e); blocks(); look(e, true);
 }
@@ -116,6 +118,19 @@ function area(e) {
   c.innerHTML = '<div class="words"><p class="meta"><i></i><span></span></p><h2></h2><p class="what"></p><div class="dials"></div><p class="links"><button type="button" class="main"></button></p><p class="data">Warnings: <a></a></p></div>';
   c.querySelector('.meta span').textContent = T.state(e) + ', right now'; c.querySelector('h2').textContent = T.name(e); c.querySelector('.what').textContent = T.say(e); const s = c.querySelector('.data a'), m = c.querySelector('.main'); s.textContent = who; s.href = url; m.textContent = `All ${pings.length} places with warnings`; m.addEventListener('click', everyone);
   show(c); train.mark(null); blocks(); if (code) earth.area(code, T.color(e), .5); /* only half lit, so the columns stand out against the clouds */ dials.open(e, c.querySelector('.dials')).then(blocks);
+}
+/* an earthquake, a volcano or avalanche danger: the globe goes there and the card says what its own agency says */
+function earthly(e) {
+  rise(); shut(); quiet_(); open_ = hot = e; const [word, color] = KINDS[e.kind], c = card('earth', color, e.name), n = soil.filter(q => q.kind === e.kind).length;
+  c.innerHTML = '<div class="words"><p class="meta"><i></i><span></span></p><h2></h2><p class="what"></p><p class="links"><a class="main" target="_blank" rel="noopener"></a><button type="button" class="more"></button></p><p class="data">Source: <a target="_blank" rel="noopener"></a></p></div>';
+  c.querySelector('.meta span').textContent = e.state; c.querySelector('h2').textContent = e.name; c.querySelector('.what').textContent = e.say; const m = c.querySelector('.main'), s = c.querySelector('.data a'), b = c.querySelector('.more'); m.textContent = e.go; m.href = s.href = e.from[1]; s.textContent = e.from[0]; b.textContent = `All ${n}`; b.addEventListener('click', () => layers(e.kind, e)); if (n < 2) b.remove();
+  show(c); train.mark(null); blocks(); const [x, y] = room(); earth.fly(e.lon, e.lat, small() && innerHeight > innerWidth ? 3.9 : 2.7, x, y);
+}
+/* everything of one kind, as a list */
+function layers(kind, from) {
+  rise(); shut(); quiet_(); open_ = { all: true }; const [word, color] = KINDS[kind], L = soil.filter(e => e.kind === kind), c = card('all', color, word), w = document.createElement('div'), u = document.createElement('ul'); w.className = 'words'; w.innerHTML = '<p class="meta"><i></i><span></span></p><h2></h2>'; w.querySelector('span').textContent = { QK: 'Last seven days, magnitude 5.5 and up', VO: 'Restless or erupting', AV: 'Today, United States' }[kind]; w.querySelector('h2').textContent = word; let b0 = null;
+  for (const e of L) { const li = document.createElement('li'), b = document.createElement('button'), a = document.createElement('b'), s = document.createElement('span'); b.type = 'button'; b.style.setProperty('--c', color); a.textContent = e.name; s.textContent = e.state; b.append(a, s); b.addEventListener('click', () => earthly(e)); li.append(b); u.append(li); if (e === from) b0 = b; }
+  w.append(u); c.append(w); show(c); blocks(); back(); if (b0) { b0.scrollIntoView({ block: 'center' }); b0.focus({ preventScroll: true }); }
 }
 /* a dangerous storm right now: the globe goes to the warnings, and the card lists them as the Weather Service sent them */
 function emergency(a) {
@@ -129,13 +144,19 @@ function everyone() {
   show(c); blocks(); back(); if (back_) { back_.scrollIntoView({ block: 'center' }); back_.focus({ preventScroll: true }); }
 }
 const board = e => { try { sessionStorage.setItem('ride', String(e.id)); } catch { } };
-const engine = (L, sub) => { train = T.build($('train'), { L, head: 'Storm Train', sub, href: '/storm-train/#week', calm, saver: !!navigator.connection?.saveData, pick: ride, arrive: passing, speed: small() ? 22 : 26 }); };
+const engine = (L, sub) => { train = T.build($('train'), { L, head: 'Greigo', sub, href: '/storm-train/#week', calm, saver: !!navigator.connection?.saveData, pick: ride, arrive: passing, speed: small() ? 22 : 26 }); };
 engine([], 'Live weather on a 3D globe');
 T.load().then(({ J, sea }) => { const now = T.today(J, sea); news = now.L; engine(news, now.fresh && !now.quiet ? `New events, ${new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}` : 'The latest big events');
   if (earth) { rings.push(...news.map(ring)); measure(); } alarmed(); }).catch(x => console.warn('train', x.message));
 /* the small pings: official warnings out right now, all over the world */
 T.pings().then(L => { if (!earth) return; pings = [...L].sort((a, b) => b.lv - a.lv || T.name(a).localeCompare(T.name(b))); (window.requestIdleCallback || setTimeout)(() => dials.load().catch(() => { })); rings.push(...L.map(ring)); measure(); blocks(); }).catch(x => console.warn('pings', x.message));
-function ring(e) { const b = document.createElement('button'); b.type = 'button'; const live = e.kind === 'NOW', say_ = live ? `${e.title}, ${e.place}` : T.name(e); b.className = e.kind === 'AL' ? 'm ring ping' : live ? 'm ring siren' : 'm ring'; b.style.setProperty('--c', live ? e.color : T.color(e)); b.innerHTML = '<b></b><s></s><s></s>'; b.firstChild.textContent = say_; b.setAttribute('aria-label', live ? `Live alert: ${say_}` : `${say_}, ${T.state(e, Date.now() / 1000)}`); b.addEventListener('click', () => ride(e)); $('marks').append(b); return { e, b, w: 0, at: T.spot(e) }; }
+function ring(e) { const b = document.createElement('button'); b.type = 'button'; if (dirt(e)) { b.className = 'm ring ping soil ' + e.kind; b.style.setProperty('--c', KINDS[e.kind][1]); b.innerHTML = '<b></b><s></s>'; b.firstChild.textContent = e.name; b.setAttribute('aria-label', `${e.name}. ${e.state}`); b.addEventListener('click', () => ride(e)); $('marks').append(b); return { e, b, w: 0, at: { lon: e.lon, lat: e.lat } }; } const live = e.kind === 'NOW', say_ = live ? `${e.title}, ${e.place}` : T.name(e); b.className = e.kind === 'AL' ? 'm ring ping' : live ? 'm ring siren' : 'm ring'; b.style.setProperty('--c', live ? e.color : T.color(e)); b.innerHTML = '<b></b><s></s><s></s>'; b.firstChild.textContent = say_; b.setAttribute('aria-label', live ? `Live alert: ${say_}` : `${say_}, ${T.state(e, Date.now() / 1000)}`); b.addEventListener('click', () => ride(e)); $('marks').append(b); return { e, b, w: 0, at: T.spot(e) }; }
+
+/* what the ground is doing, a moment after the weather, so the page opens fast */
+if (earth) setTimeout(() => ground(!!navigator.connection?.saveData, L => {
+  if (!L.length) return; soil.push(...L); rings.push(...L.map(ring)); measure(); const k = L[0].kind, b = document.createElement('button'), box = $('soil'); b.type = 'button'; b.className = k; b.style.setProperty('--c', KINDS[k][1]); b.style.order = Object.keys(KINDS).indexOf(k); b.innerHTML = '<i></i><span></span><b></b>'; b.children[1].textContent = k === 'AV' ? 'Avalanches' : k === 'QK' && small() ? 'Quakes' : KINDS[k][0]; b.children[2].textContent = L.length; b.setAttribute('aria-label', `${KINDS[k][0]}, ${L.length}`); b.addEventListener('click', () => layers(k)); box.append(b); box.hidden = false; blocks();
+}), 1800);
+if (earth) setTimeout(() => createSwirly($('swirly'), { calm, saver: !!navigator.connection?.saveData }), 2600);
 
 /* ---------- the live alarm ---------- */
 let alarms = [], first_ = true, wanted = location.hash === '#alert'; const A = window.ALARM, siren = earth && createSiren(earth, { A, clock, marks: $('marks'), seat: room, gauges: p => area(p), film: a => news.find(e => same(a, e) && e.clip), ride: e => ride(e) });

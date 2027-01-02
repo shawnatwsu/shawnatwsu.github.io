@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Storm Train · Shawn Preston</title>
-<meta name="description" content="A live 3D globe of the weather: the whole planet's clouds, storms, atmospheric rivers, temperature, wind, water levels, rivers, rain, mountain snow and weather alerts.">
+<title>Greigo, the live globe · Shawn Preston</title>
+<meta name="description" content="Greigo, formerly Storm Train: a live 3D globe of the weather: the whole planet's clouds, storms, atmospheric rivers, temperature, wind, water levels, rivers, rain, mountain snow and weather alerts.">
 <link rel="icon" href="data:,">
 <link rel="canonical" href="https://shawnatwsu.github.io/storm-train/">
 <meta property="og:type" content="article">
@@ -118,7 +118,7 @@ dialog h2{font-size:27px;padding:22px 56px 2px 0}dialog h3{font-size:16px;font-w
 <canvas id="gl" role="img" aria-label="A globe of the North Pacific with live storms"></canvas>
 <div id="shade"></div><div id="marks"></div>
 <div id="alarm" class="alarm" hidden></div>
-<header><div class="who"><a class="name" href="https://shawnatwsu.github.io/">Shawn Preston</a><span>Storm Train</span></div><nav id="nav" aria-label="Views"></nav><div class="side"><a href="globe/index.html">Past winters</a><button id="info">Sources</button></div></header>
+<header><div class="who"><a class="name" href="https://shawnatwsu.github.io/">Shawn Preston</a><span>Greigo</span></div><nav id="nav" aria-label="Views"></nav><div class="side"><a href="globe/index.html">Past winters</a><button id="info">Sources</button></div></header>
 <main id="say">
   <div id="top"><h1 id="title">The storms off the West Coast right now</h1><p id="lead" aria-live="polite">Loading the live storm map</p></div>
   <div id="low"><div id="ride" hidden></div><div class="seg" id="seg"></div><div id="body"></div><p id="src"></p></div>
@@ -128,7 +128,7 @@ dialog h2{font-size:27px;padding:22px 56px 2px 0}dialog h3{font-size:16px;font-w
 <p id="credit"></p>
 <aside id="card" aria-label="Satellite picture and impact" hidden><button type="button" id="cardx" aria-label="Close">&times;</button><div id="skybox"><figure id="sky" data-say=""><img alt="Satellite picture, with a ring around the place described below"><i></i></figure><div id="skybar"><span>GOES-West, <span id="skycap"></span></span><button type="button" id="loop">Play 3 hours</button></div></div><div id="facts" aria-live="off"></div></aside>
 <div id="time"><button id="play" aria-label="Play the storm map" disabled></button><div id="line"><svg id="curve" aria-hidden="true"></svg><span id="clock"></span><input id="bar" type="range" min="0" max="28" step="0.02" value="8" disabled aria-label="Time on the storm map"></div></div>
-<dialog id="year" aria-label="2026 on the Storm Train"><button type="button" class="shut" aria-label="Close">&times;</button><video controls playsinline preload="none" poster="2026-film.jpg"></video><div class="months" role="group" aria-label="Months"></div><p>2026, month by month: 15 minutes, with sound. Tap a month to jump. <a href="film.html">Sources and footage credits</a>. Short on time? <button type="button" data-n="0">Two-minute version</button></p></dialog>
+<dialog id="year" aria-label="2026 in review"><button type="button" class="shut" aria-label="Close">&times;</button><video controls playsinline preload="none" poster="2026-film.jpg"></video><div class="months" role="group" aria-label="Months"></div><p>2026, month by month: 15 minutes, with sound. Tap a month to jump. <a href="film.html">Sources and footage credits</a>. Short on time? <button type="button" data-n="0">Two-minute version</button></p></dialog>
 <dialog id="more" aria-labelledby="mt"><button id="shut" aria-label="Close">&times;</button><h2 id="mt">Sources and limits</h2>
   <h3>How far to trust this</h3><p>Every number here comes from a public source, or is worked out from one, and the sources are linked below and in each view. Early readings get corrected. The weather model is a computer forecast, so its later days are the least certain. Nothing here says El Niño caused any single storm. For decisions about safety, use the <a href="https://www.weather.gov/" target="_blank" rel="noopener">National Weather Service</a>.</p>
   <h3>Storms, temperature and wind</h3><p>These are from <a href="https://www.ncei.noaa.gov/products/weather-climate-models/global-forecast" target="_blank" rel="noopener">NOAA's GFS weather model</a>, read from <a href="https://registry.opendata.aws/noaa-gfs-bdp-pds/" target="_blank" rel="noopener">NOAA's public archive</a>. There is one map every 6 hours, and every number is read from one of those maps. In between, only the drawing moves. If a map doesn't load, the page says so.</p><p>The model's points are about 60 miles apart, so mountains, valleys and coasts can differ, and a day's true high or low can fall between maps. Airport readings are from the <a href="https://api.weather.gov/" target="_blank" rel="noopener">National Weather Service</a>. The dips in the globe are low pressure, drawn far deeper than life.</p><p>The satellite pictures are from <a href="https://www.star.nesdis.noaa.gov/goes/fulldisk.php?sat=G18" target="_blank" rel="noopener">NOAA's GOES-West</a>, which keeps the close-ups for 10 days. The ring on them is placed by calculation.</p>

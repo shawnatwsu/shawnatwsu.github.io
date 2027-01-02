@@ -1,0 +1,29 @@
+/* The ground half of the globe: earthquakes, volcanoes and avalanche danger, read by the visitor's own browser when the page opens.
+   USGS earthquakes of the last seven days from magnitude 5.5; USGS volcanoes above their normal level; volcanoes NASA EONET lists as newly active in the last 60 days (from the Smithsonian's reports);
+   avalanche danger of 3 and up from the US avalanche centers through avalanche.org. Nobody publishes a live worldwide list of landslides, so there are none. */
+export const KINDS = { QK: ['Earthquakes', '#ffd84d'], VO: ['Volcanoes', '#ff7350'], AV: ['Avalanche danger', '#d9f1ff'] };
+const json = async u => { const r = await fetch(u, { signal: AbortSignal.timeout(15000) }); if (!r.ok) throw Error(r.status); return r.json(); }, H = 3600e3;
+const date = t => new Date(t).toLocaleDateString('en-US', { month: 'long', day: 'numeric' }), time = t => new Date(t).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' });
+const ago = t => { const h = (Date.now() - t) / H; return h < 1 ? 'Less than an hour ago' : h < 36 ? `${Math.round(h)} hour${Math.round(h) === 1 ? '' : 's'} ago` : `${Math.round(h / 24)} days ago`; };
+/* "144 km S of Boyolangu, Indonesia" */
+const WAY = { N: 'north', S: 'south', E: 'east', W: 'west' }, way = d => d.length === 1 ? WAY[d] : d.length === 2 ? WAY[d[0]] + WAY[d[1]] : `${WAY[d[0]]}-${WAY[d[1]]}${WAY[d[2]]}`;
+const spot = p => { const m = /^(\d+) km ([NSEW]{1,3}) of (.+)$/.exec(p); return m ? `${Math.max(1, Math.round(m[1] * .6214))} miles ${way(m[2])} of ${m[3]}` : p; }, land = p => p.split(',').pop().replace(/ (region|Earthquake.*)$/i, '').trim();
+const HURT = { green: 'USGS expects little or no damage.', yellow: 'USGS says some damage is possible.', orange: 'USGS says serious damage is likely.', red: 'USGS says widespread damage is likely.' };
+async function quakes() {
+  const j = await json('https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_week.geojson');
+  return j.features.filter(f => f.properties.type === 'earthquake' && f.properties.mag >= 5.5).map(f => { const p = f.properties, [lon, lat, deep] = f.geometry.coordinates, M = p.mag.toFixed(1); return { kind: 'QK', id: 'QK-' + f.id, lon, lat, lv: p.mag >= 6 ? 4 : 3, size: p.mag, when: p.time, name: `Magnitude ${M}, ${land(p.place)}`, state: ago(p.time), say: `${spot(p.place)}, about ${Math.max(1, Math.round(deep * .6214))} miles down. ${time(p.time)}. ${HURT[p.alert] || ''}`.trim(), from: ['U.S. Geological Survey', p.url], go: 'USGS page for this quake' }; }).sort((a, b) => b.size - a.size);
+}
+const MEANS = { WARNING: 'A dangerous eruption is happening, or about to.', WATCH: 'More restless than usual and could erupt, or already erupting with limited danger.', ADVISORY: 'A bit more restless than its normal.' };
+async function volcanoes() {
+  const day = t => Date.now() - t < 60 * 24 * H, [us, map, world] = await Promise.all([json('https://volcanoes.usgs.gov/hans-public/api/volcano/getElevatedVolcanoes').catch(() => []), import('./volcanoes.json').then(m => m.default), json('https://eonet.gsfc.nasa.gov/api/v3/events?category=volcanoes&status=open').catch(() => ({ events: [] }))]);
+  const A = us.filter(v => map[v.vnum]).map(v => { const t = v.sent_unixtime * 1000, k = v.alert_level, word = k[0] + k.slice(1).toLowerCase(); return { kind: 'VO', id: 'VO-' + v.vnum, lat: map[v.vnum][0], lon: map[v.vnum][1], lv: k === 'ADVISORY' ? 3 : 4, size: { WARNING: 9, WATCH: 8 }[k] || 7, name: `${v.volcano_name}, ${v.obs_abbr === 'hvo' ? 'Hawaii' : v.obs_abbr === 'avo' ? 'Alaska' : map[v.vnum][2]}`, state: `USGS alert level: ${word}`, say: `${MEANS[k] || ''} Updated ${time(t)}.`.trim(), from: [v.obs_fullname, v.notice_url], go: 'Newest USGS notice' }; });
+  const B = world.events.map(e => ({ e, g: e.geometry.at(-1), t: Date.parse(e.geometry[0].date) })).filter(x => x.g?.type === 'Point' && day(x.t)).map(({ e, g, t }) => ({ kind: 'VO', id: 'VO-' + e.id, lon: g.coordinates[0], lat: g.coordinates[1], lv: 3, size: 5, when: t, name: e.title.replace(' Volcano,', ','), state: 'Listed as active', say: `On NASA's list of natural events since ${date(t)}, from the Smithsonian's volcano reports.`, from: ['NASA EONET', e.sources[0]?.url || e.link], go: 'About this volcano' })).filter(b => !A.some(a => Math.hypot(a.lat - b.lat, a.lon - b.lon) < .5));
+  return [...A, ...B].sort((a, b) => b.size - a.size || (b.when || 0) - (a.when || 0));
+}
+const DANGER = { 3: 'Considerable', 4: 'High', 5: 'Extreme' };
+async function slopes() {
+  const j = await json('https://api.avalanche.org/v2/public/products/map-layer'), mid = g => { let a = 180, b = -180, c = 90, d = -90; const go = q => typeof q[0] === 'number' ? (a = Math.min(a, q[0]), b = Math.max(b, q[0]), c = Math.min(c, q[1]), d = Math.max(d, q[1])) : q.forEach(go); go(g.coordinates); return [(a + b) / 2, (c + d) / 2]; };
+  return j.features.filter(f => f.properties.danger_level >= 3 && !f.properties.off_season && Date.parse(f.properties.end_date + 'Z') > Date.now() - 2 * H).map(f => { const p = f.properties, [lon, lat] = mid(f.geometry), n = p.name.replace(/ Avalanche Center$/, '').replace(/^CAIC zone$/i, 'Colorado mountains'); return { kind: 'AV', id: 'AV-' + f.id, lon, lat, lv: p.danger_level >= 5 ? 4 : 3, size: p.danger_level, name: n === 'Colorado mountains' ? n : `${n}${p.state ? ', ' + p.state : ''}`, state: `Avalanche danger: ${DANGER[p.danger_level]}, ${p.danger_level} of 5`, say: p.travel_advice, from: [p.center, p.link || p.center_link], go: 'Read the forecast' }; }).sort((a, b) => b.size - a.size || a.name.localeCompare(b.name));
+}
+/* each kind shows up as soon as its own source has answered */
+export function ground(saver, add) { for (const f of [quakes, volcanoes, ...(saver ? [] : [slopes])]) f().then(add).catch(x => console.warn('ground', f.name, x.message)); }
