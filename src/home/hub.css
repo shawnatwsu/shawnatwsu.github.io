@@ -102,3 +102,4 @@ dialog{width:min(560px,calc(100vw - 32px));max-height:calc(100dvh - 48px);overfl
 .alert .links button.more{min-height:44px;font-weight:500;text-decoration:underline;text-underline-offset:3px;text-decoration-color:#ffffff73}.alert .links button.more:hover{color:#fff}
 @media (max-width:760px){.alarmed{--al:54px}}@media (max-height:520px) and (min-width:761px){.alarmed{--al:36px}}@media (max-width:760px) and (orientation:portrait){.alert .what{font-size:14.5px;line-height:1.4}.todo li{font-size:14.5px}}
 .flat #alarm{position:relative;height:auto;order:-1}
+@media (max-height:520px) and (min-width:561px){.alert h2{padding-right:72px}}

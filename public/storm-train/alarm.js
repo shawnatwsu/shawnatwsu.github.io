@@ -22,10 +22,12 @@ window.ALARM = (() => {
     const p = f.properties, K = KIND[p.event], q = k => p.parameters?.[k]?.[0] || "", end = Date.parse(p.ends || p.expires); if (!K || p.messageType === "Cancel" || !(end > now)) return null;
     const threat = q("flashFloodDamageThreat") || q("tornadoDamageThreat") || q("thunderstormDamageThreat"), lv = threat === "CATASTROPHIC" ? 2 : /CONSIDERABLE|DESTRUCTIVE/.test(threat) ? 1 : 0; if (p.event === "Severe Thunderstorm Warning" && threat !== "DESTRUCTIVE") return null;
     const g = f.geometry, R = !g ? [] : g.type === "Polygon" ? [g.coordinates[0]] : g.type === "MultiPolygon" ? g.coordinates.map(c => c[0]) : [], P = R.flat();
-    return { id: p.id, e: p.event, what: K[0], color: K[1], lv, seen: /OBSERVED/.test(q("tornadoDetection")) || /OBSERVED/.test(q("flashFloodDetection")), where: [...new Set(p.areaDesc.split(";").map(s => s.trim().replace(/, [A-Z]{2}$/, "")))], from: Date.parse(p.onset || p.sent), till: end, by: p.senderName, office: (q("VTEC").split(".")[2] || "").slice(1).toLowerCase(), S: [...new Set((p.geocode?.UGC || []).map(u => u.slice(0, 2)))].filter(s => NAME[s]), R, at: P.length ? [P.reduce((a, c) => a + c[0], 0) / P.length, P.reduce((a, c) => a + c[1], 0) / P.length] : null };
+    return { id: p.id, e: p.event, what: K[0], color: lv > 1 ? "#ff2f47" : K[1], lv, seen: /OBSERVED/.test(q("tornadoDetection")) || /OBSERVED/.test(q("flashFloodDetection")), Z: p.areaDesc.split(";").map(s => s.trim().match(/^(.*?)(?:, ([A-Z]{2}))?$/).slice(1)), county: !!p.geocode?.UGC?.length && p.geocode.UGC.every(u => u[2] === "C"), near: nearby(q("NWSheadline")), from: Date.parse(p.onset || p.sent), till: end, by: p.senderName, office: (q("VTEC").split(".")[2] || "").slice(1).toLowerCase(), S: [...new Set((p.geocode?.UGC || []).map(u => u.slice(0, 2)))].filter(s => NAME[s]), R, at: P.length ? [P.reduce((a, c) => a + c[0], 0) / P.length, P.reduce((a, c) => a + c[1], 0) / P.length] : null };
   }
+  /* where an emergency is, in the Weather Service's own headline: "FLASH FLOOD EMERGENCY FOR HESPERIA, VICTORVILLE, AND ..." */
+  const nearby = h => { const m = /EMERGENCY FOR (?:THE )?(.+)/i.exec(h); return m ? m[1].toLowerCase().replace(/[.\s]+$/, "").replace(/[a-z']+/g, (w, i) => i && /^(and|along|near|the|of|in|for|to|from|areas?|portions?|parts?|surrounding|downstream|upstream|immediate|immediately|including|north|south|east|west|northern|southern|eastern|western|central|just|other)$/.test(w) ? w : up(w)) : ""; };
   function judge(W, H) {
-    const by = {}; for (const w of W) { w.top = w.what === "flash flood" && !!w.at && H.some(R => inside(R, ...w.at)); for (const s of w.S) (by[s] ||= []).push(w); } const out = [];
+    const by = {}; for (const w of W) { w.top = w.what === "flash flood" && !!w.at && H.some(R => inside(R, ...w.at)); for (const s of w.S) { const own = w.Z.filter(z => !z[1] || z[1] === s); (by[s] ||= []).push({ ...w, s, where: [...new Set((own.length ? own : w.Z).map(z => z[0]))] }); } } /* a warning can cross a state line: each state gets its own part of the names */ const out = [];
     for (const [s, L] of Object.entries(by)) {
       const of = k => L.filter(w => w.what === k), T = of("tornado"), F = of("flash flood"), big = F.filter(w => w.lv), em = L.filter(w => w.lv > 1), other = L.filter(w => w.what !== "tornado" && w.what !== "flash flood");
       if (!(em.length || T.some(w => w.seen || w.lv) || T.length > 3 || big.length > 2 || big.length && T.length || F.some(w => w.top) || other.length)) continue;
@@ -42,7 +44,10 @@ window.ALARM = (() => {
     const t = a.T.filter(w => w.seen).length; if (t) S.push(t === 1 ? "One tornado has been confirmed." : `${t} tornadoes have been confirmed.`); else if (a.T.length) S.push(`${a.T.length === 1 ? "The tornado warning is" : "The tornado warnings are"} based on rotation seen on radar.`);
     if (a.top) S.push("NOAA has its highest flood risk of the day here, 4 out of 4."); return S.join(" ");
   }
-  const areas = (a, n = 3) => { const C = {}; for (const w of a.W) for (const x of w.where) C[x] = (C[x] || 0) + 1; const L = Object.entries(C).sort((p, q) => q[1] - p[1]).map(p => p[0]); return L.length > n + 1 ? `${L.slice(0, n).join(", ")} and ${L.length - n} more areas` : list(L); };
+  /* "San Bernardino County", not "San Bernardino", which is also a city */
+  const PLAIN = ["AK", "VA", "DC", "PR", "VI", "GU", "AS", "MP"];
+  function names(L, w, n = 3) { const k = !w.county || PLAIN.includes(w.s) || L.some(x => /\bCity$/.test(x)) ? null : w.s === "LA" ? ["Parish", "parishes"] : ["County", "counties"], m = L.length > n + 1 ? L.length - n : 0; return (m ? `${L.slice(0, n).join(", ")} and ${m} more` : list(L)) + (k ? " " + (L.length > 1 ? k[1] : k[0]) : m ? " areas" : ""); }
+  const areas = a => { if (a.em.length && a.em[0].near) return a.em[0].near; const C = {}, Q = a.em.length ? a.em : a.W; for (const w of Q) for (const x of w.where) C[x] = (C[x] || 0) + 1; return names(Object.entries(C).sort((p, q) => q[1] - p[1]).map(p => p[0]), { ...Q[0], county: Q.every(w => w.county) }); };
   const safety = a => [...new Set(a.W.map(w => w.what))].sort((x, y) => (y === "tornado") - (x === "tornado")).slice(0, 2).map(k => [up(k), ...DO[k]]);
 
   let H = [], Hat = 0, L = [], good = 0, tell = [];
@@ -62,9 +67,9 @@ window.ALARM = (() => {
   function bar(host, A, { pick, href = "/#alert" } = {}) {
     const key = A.map(a => a.id + a.lv).join(), root = document.documentElement, on = A.length > 0 && key !== shut; host.hidden = !on; root.classList.toggle("alarmed", on); if (!on) { host.replaceChildren(); bar.key = ""; return; }
     const a = A[0], t = a.place ? `${a.title}, ${a.place}` : a.title, more = A.length - 1, far = a.far ?? areas(a), num = (a.num ?? `${many(a.W.length, "warning")} now`) + (more ? `, and ${more} more` : ""), say_ = key + t + far + num; if (bar.key === say_) return; bar.key = say_; host.style.setProperty("--c", a.color); host.setAttribute("role", "status");
-    const b = document.createElement(pick ? "button" : "a"), x = document.createElement("button"), el = (k, c, s) => { const e = document.createElement(k); e.className = c; e.textContent = s; return e; }; b.className = "go3"; if (pick) { b.type = "button"; b.addEventListener("click", () => pick(a)); } else b.href = href;
-    b.append(el("i", "", ""), el("span", "tag3", "Live alert"), el("b", "", t), el("span", "far", far), el("span", "num", num), el("span", "see", "See it")); x.type = "button"; x.className = "off3"; x.setAttribute("aria-label", "Hide this alert"); x.textContent = "×"; x.addEventListener("click", () => { shut = key; try { sessionStorage.setItem("alarm-shut", key); } catch { } bar(host, A, { pick, href }); dispatchEvent(new Event("resize")); });
+    const b = document.createElement(pick ? "button" : "a"), x = document.createElement("button"), el = (k, c, s) => { const e = document.createElement(k); e.className = c; e.textContent = s; return e; }; b.className = "go3"; const b3 = el("b", "", a.title), num3 = el("span", "num", num); if (a.place) { b3.append(el("span", "st", `, ${a.place}`)); num3.prepend(el("span", "st2", `${a.place}, `)); } if (pick) { b.type = "button"; b.addEventListener("click", () => pick(a)); } else b.href = href;
+    b.append(el("i", "", ""), el("span", "tag3", "Live alert"), b3, el("span", "far", far), num3, el("span", "see", "See it")); x.type = "button"; x.className = "off3"; x.setAttribute("aria-label", "Hide this alert"); x.textContent = "×"; x.addEventListener("click", () => { shut = key; try { sessionStorage.setItem("alarm-shut", key); } catch { } bar(host, A, { pick, href }); dispatchEvent(new Event("resize")); });
     host.replaceChildren(b, x);
   }
-  return { watch, bar, say, areas, safety, look, KIND, up, many, get list() { return L; }, get good() { return good; } };
+  return { watch, bar, say, areas, names, safety, look, KIND, up, many, get list() { return L; }, get good() { return good; } };
 })();

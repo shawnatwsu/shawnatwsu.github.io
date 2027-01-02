@@ -30,14 +30,15 @@ const back = ms => { const [a, b, d, x, y] = home(); earth?.fly(a, b, d, x, y, m
 /* ---------- the glowing rings of live events ---------- */
 let rings = [], hot = null, pings = []; const measure = () => rings.forEach(q => { q.w = q.b.firstChild.offsetWidth; });
 document.fonts?.ready.then(measure); measure();
-let solid = [], under = false;
-const blocks = () => { solid = ['train', 'alarm', 'say', 'dive', 'panel', 'north'].map(i => $(i)).filter(e => !e.hidden && getComputedStyle(e).visibility !== 'hidden').map(e => { const r = e.getBoundingClientRect(); return [r.left - 6, r.top - 6, r.right + 6, r.bottom + 6]; }); solid.push([0, 0, innerWidth, small() ? 52 : 60]); };
+let solid = [], bars = [], under = false;
+const blocks = () => { solid = ['train', 'alarm', 'say', 'dive', 'panel', 'north'].map(i => $(i)).filter(e => !e.hidden && getComputedStyle(e).visibility !== 'hidden').map(e => { const r = e.getBoundingClientRect(); return [r.left - 6, r.top - 6, r.right + 6, r.bottom + 6]; }); solid.push([0, 0, innerWidth, small() ? 52 : 60]); bars = [...document.querySelectorAll('header > *')].filter(e => e.offsetWidth).map(e => { const r = e.getBoundingClientRect(); return [r.left - 4, r.top - 4, r.right + 4, r.bottom + 4]; }); };
+$('say').addEventListener('transitionend', () => blocks()); /* the heading fades out behind a card; its place is free once it has */
 const hits = (a, L) => L.some(b => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1]);
 const rank = e => e.kind === 'AL' ? 6 - e.lv : e.kind === 'NOW' ? -1 : 0; /* names of the big events first, then of the highest warnings; the other pings only say their name when touched */
 /* the six-hourly list's entry for the same floods: one mark is enough */
 const same = (a, e) => e.live && e.kind === 'FL' && e.us && e.land.includes(a.place);
 function draw() {
-  const used = [], near = dials?.on || siren?.on; dials?.place(used, hits, solid); siren?.place(used, hits, solid);
+  const used = [], near = dials?.on || siren?.on; dials?.place(used, hits, solid); siren?.place(used, hits, [...solid, ...bars]);
   for (const q of [...rings].sort((a, b) => (b.e === hot) - (a.e === hot) || rank(a.e) - rank(b.e))) {
     const s = earth.project(q.at.lon, q.at.lat), k = q.e.kind === 'AL' ? 7 : q.e.kind === 'NOW' ? 15 : 13, dot = [s.x - k, s.y - k, s.x + k, s.y + k], on = s.seen && !under && !hits(dot, solid) && !(siren?.on && (q.e.kind === 'NOW' || q.e.id === 'AL-us-' + siren.on)) && !(q.e !== hot && alarms.some(a => same(a, q.e))); q.b.classList.toggle('on', on); if (!on) continue; q.b.style.transform = `translate(${s.x.toFixed(1)}px,${s.y.toFixed(1)}px)`; q.b.classList.toggle('hot', q.e === hot);
     const R = [s.x + 14, s.y - 14, s.x + 18 + q.w, s.y + 14], L = [s.x - 18 - q.w, s.y - 14, s.x - 14, s.y + 14], ok = (q.left ? [L, R] : [R, L]).find(r => r[0] > 4 && r[2] < innerWidth - 4 && !hits(r, used) && !hits(r, solid)); q.left = ok ? ok === L : q.left; q.b.classList.toggle('left', !!q.left); const bare = !ok || near || (small() || q.e.lv === 3) && q.e !== hot; q.b.classList.toggle('bare', bare); if (!bare) used.push(ok); used.push(dot);
